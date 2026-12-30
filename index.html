@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Inertiapong</title>
+    <meta name="description" content="Pong auf dem Telefon. Du steuerst, indem du das Telefon neigst oder verschiebst." />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M0 0h16v16H0z'/%3E%3Cpath fill='%23fff' d='M3 2h7v2H3zM6 12h7v2H6zM7 7h2v2H7z'/%3E%3C/svg%3E"
+    />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body data-state="start">
+    <main>
+      <canvas id="court" role="img" aria-label="Pong-Spielfeld. Oben spielt der Computer, unten du."></canvas>
+
+      <section class="screen" data-for="start">
+        <h1>Inertia<wbr />pong</h1>
+        <p>Pong auf dem Telefon. Du steuerst, indem du das Telefon neigst<span class="if-slide"> oder verschiebst</span>.</p>
+        <button id="begin" type="button">Los</button>
+        <p class="small">Vielleicht fragt der Browser, ob die Seite die Bewegungssensoren nutzen darf.</p>
+      </section>
+
+      <section class="screen" data-for="loading" role="status">
+        <p class="title">Moment</p>
+        <p id="loading-text"></p>
+      </section>
+
+      <section class="screen boxed" data-for="menu">
+        <p class="title" id="menu-title" role="status"></p>
+        <p id="menu-text" role="status"></p>
+        <button id="play" type="button"></button>
+        <fieldset id="steering">
+          <legend>Steuern durch</legend>
+          <label><input type="radio" name="steering" value="tilt" /><span>Neigen</span></label>
+          <label><input type="radio" name="steering" value="slide" /><span>Schieben</span></label>
+        </fieldset>
+        <fieldset id="reach">
+          <legend>Wie weit neigen</legend>
+          <label><input type="radio" name="reach" value="short" /><span>kurz</span></label>
+          <label><input type="radio" name="reach" value="medium" /><span>mittel</span></label>
+          <label><input type="radio" name="reach" value="far" /><span>weit</span></label>
+        </fieldset>
+        <div class="options">
+          <button id="centre" type="button">Mitte setzen</button>
+          <button id="sound" type="button" aria-pressed="true">Ton <span></span></button>
+          <button id="measure" type="button">Messen</button>
+        </div>
+      </section>
+
+      <section class="screen" data-for="measure">
+        <p class="title">Sensor messen</p>
+        <p>Tipp auf „Null“ und schieb das Telefon an einem Lineal 10 cm zur Seite. Dann ablesen.</p>
+        <dl>
+          <div><dt>Weg, Sensor</dt><dd id="measured-way"></dd></div>
+          <div><dt>Weg, Kamera</dt><dd id="measured-seen"></dd></div>
+          <div><dt>Neigung</dt><dd id="measured-angle"></dd></div>
+          <div><dt>Sensor</dt><dd id="measured-rate"></dd></div>
+          <div><dt>Kamera</dt><dd id="measured-poses"></dd></div>
+        </dl>
+        <button id="zero" type="button">Null</button>
+        <div class="options">
+          <button id="share" type="button">Messdaten teilen</button>
+          <button id="back" type="button">Zurück</button>
+        </div>
+        <p class="small" id="share-result" role="status"></p>
+      </section>
+
+      <p id="blind" role="status">Die Kamera sieht nichts</p>
+
+      <section class="screen" data-for="error" role="alert">
+        <p class="title">Das hat nicht geklappt</p>
+        <p id="error-text"></p>
+        <button id="retry" type="button">Noch einmal</button>
+      </section>
+
+      <p id="upright" class="title">Halte das Telefon hochkant</p>
+    </main>
+  </body>
+</html>

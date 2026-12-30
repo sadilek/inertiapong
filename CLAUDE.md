@@ -1,0 +1,44 @@
+# Inertiapong
+
+Pong auf dem Telefon, gesteuert mit dem Telefon selbst: durch Neigen oder seitliches Schieben. Schwesterprojekt von `../fingerpong` (Zeigefinger vor der Webcam). TypeScript und Vite, kein Framework. Oberfläche auf Deutsch, README, Code und Kommentare auf Englisch.
+
+## Befehle
+- `npm run phone` startet den Entwicklungsserver und macht ihn per Tailscale unter https für die eigenen Geräte erreichbar. Ohne https geben Browser keine Bewegungsdaten heraus.
+- `npm run build` prüft die Typen und baut nach `dist/`
+- `npm test` testet Spiel, Steuerungen und Sensorachsen
+- `npm run simulate` zeigt, wie genau die Steuerungen mit simulierter Hand und simuliertem Sensor sind
+
+Veröffentlicht unter https://sadilek.github.io/inertiapong/. Jeder Push auf `main` testet, baut und veröffentlicht (`.github/workflows/pages.yml`). Das Repo gehört dem GitHub-Konto `sadilek`. Die READMEs von Inertiapong und Fingerpong verweisen aufeinander.
+
+## Aufbau
+`devicemotion` → `motion.ts` (Vorzeichen, Bildschirmachsen, gleichmäßiger Takt aus `clock.ts`) → `tilt.ts`, `slide.ts` oder `room.ts` (Position 0 bis 1) → `follow.ts` (vorausrechnen, glätten) → `game.ts` (Regeln) → `court.ts` (zeichnen). `camera.ts` holt die Lage des Telefons über WebXR und füttert damit `room.ts`. `rest.ts` erkennt für `slide.ts`, wann das Telefon ruht. `size.ts` schätzt die echte Größe der Anzeige. `main.ts` verbindet alles. `scripts/model.ts` ist das Modell von Hand, Sensor und Kamera für Simulation und Tests.
+
+## Entscheidungen
+- **Jeder Besuch beginnt mit dem Neigen**, die Wahl der Steuerung wird absichtlich nicht gespeichert (30.12.2026). Der Winkel zwischen Querachse und Horizont ist absolut, die Schwerkraft verhindert Drift. Auf einem echten Telefon ausprobiert und für gut befunden (29.12.2026).
+- **Beim Schieben geht der Schläger mit dem Telefon mit.** Telefon nach rechts heißt Schläger nach rechts, 1 cm ist 1 cm auf der Anzeige. Die Fassung mit umgekehrter Richtung (Schläger steht fest im Raum, das Spielfeld bewegt sich unter ihm) fühlte sich beim Ausprobieren unnatürlich an und ist verworfen (30.12.2026).
+- **Schieben gibt es nur mit Kamera, also wo der Browser WebXR mit `immersive-ar` kann (Chrome auf Android, über ARCore).** Woanders, zum Beispiel auf dem iPhone, zeigt das Menü nur das Neigen. Die Auswahl „nur Sensor“ gab es, sie taugte auf dem echten Telefon nichts und ist deshalb entfernt (30.12.2026). Der Sensor allein reicht bei 1:1 nicht: 4 cm in 0,6 s sind so sanft, dass sie im Zittern der Hand untergehen. Die Seite bekommt nur die Lage, kein Bild.
+- **Die Kamera startet schon beim Wechsel auf „Schieben“ im Menü**, damit der Browser dort nach der Erlaubnis fragt und nicht erst beim Spielstart. Klappt es nicht, stellt `findPlace()` in `main.ts` zurück auf Neigen und sagt, warum.
+- **`room.ts` verbindet Kamera und Sensor.** Die Kamera driftet nicht, liefert aber nur 30 Lagen pro Sekunde und verspätet. Der Sensor rechnet nach vorn, die Kamera korrigiert zum Zeitpunkt ihres Bildes. Wie alt die Bilder sind, ergibt sich aus dem Vergleich der Drehung, die beide messen.
+- **`slide.ts` (nur Sensor) überbrückt Momente im Spiel, in denen die Kamera nichts sieht.** In der Ruhe wird die Geschwindigkeit auf null gesetzt und der Fehler der letzten Bewegung herausgerechnet. Eine strengere Ruheerkennung (Abstand zur vorhergesagten Schwerkraft) war in der Simulation schlechter.
+- **Die Ruheschwelle passt sich dem Zittern der Hand an.** Mit fester Schwelle zählt eine zittrige Hand nie als ruhig.
+- **iOS meldet die Beschleunigung mit umgekehrtem Vorzeichen.** `motion.ts` vergleicht sie einmal mit den Winkeln aus `deviceorientation`, statt den Browser zu erraten.
+- **Eigene Sensorfusion statt `event.acceleration`.** Wie gut Telefone die Schwerkraft herausrechnen, ist sehr verschieden.
+
+## Fakten zu den Sensoren (aus den Quellen von Chromium und WebKit, Dezember 2026)
+- Höchstens 60 Messungen pro Sekunde, in beiden Browsern
+- Chromium rundet auf 0,1 m/s² und 0,1 °/s
+- `rotationRate.alpha`, `beta`, `gamma` sind die Drehungen um x, y, z
+- Während einer AR-Sitzung zeichnet Chrome auch die Seite nur im Takt der Kamera, also 30-mal pro Sekunde. Bewegungsdaten kommen weiter, solange die Seite sichtbar ist und den Fokus hat.
+- Zeichnet die Seite in einem AR-Bild nichts in die WebGL-Ebene, lässt Chrome das ganze Bild aus. Deshalb leert `camera.ts` sie jedes Mal.
+- Das Element in `domOverlay` wird durchsichtig. Deshalb ist es `body`, und `main` hat den schwarzen Hintergrund.
+- Den Android-Emulator gibt es mit ARCore nur für x86, auf dem Mac mit Apple-Chip hilft er also nicht.
+
+## Bilder der README
+`docs/how-it-works.svg` ist gezeichnet. `docs/inertiapong.gif` und `public/inertiapong.mp4` zeigen die echte App auf einem gezeichneten Telefon. Hand, Sensor und Kamera kommen aus `scripts/model.ts`, ein Skript spielt. Das Aufnahmeskript liegt nicht im Repo. GitHub spielt Videos aus dem Repo nicht ab, deshalb verlinkt das GIF auf die MP4-Datei auf der Spielseite. Ändert sich die Oberfläche deutlich, veralten beide.
+
+## Stand der Prüfung
+- Auf einem Android-Telefon ausprobiert: Neigen ist gut, Schieben mit Kamera geht „erstaunlich gut“, Schieben nur mit dem Sensor „praktisch gar nicht“ (30.12.2026). Die Simulation ist beim Sensor allein also zu freundlich. Messdaten vom Telefon gibt es noch nicht.
+- Alle Zahlen zur Genauigkeit stammen aus der Simulation. Das Alter der Bilder (50 bis 110 ms) und das Rauschen der Lage (0,5 mm) sind dort Annahmen, ebenso die Verzögerung der Anzeige mit Kamera (`CAMERA_DELAY` in `main.ts`).
+- Geprüft in Chrome ohne Bildschirm mit emulierten Sensoren und einem Ersatz für WebXR.
+- „Messen“ im Menü vergleicht Sensor und Kamera und teilt die letzten 90 Sekunden als Datei, auch die aus dem Spiel davor: `{browser, display, gyroscope, delay, samples: [{at (ms), force (m/s²), rate (rad/s)}], poses: [{at, lens (m), axes}]}`. Damit lässt sich `scripts/model.ts` an echte Daten anpassen.
+- Nicht unterstützt: auf der Seite liegend spielen. Steht die Querachse senkrecht, gibt es keinen Neigungswinkel.
