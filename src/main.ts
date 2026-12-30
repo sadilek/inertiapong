@@ -4,7 +4,8 @@ import type { Control, MotionSample, Pose } from './control.ts';
 import { Court } from './court.ts';
 import { DELAY, Follower } from './follow.ts';
 import { Game, PADDLE, W, clampPaddle } from './game.ts';
-import { MotionSource, type MotionProblem } from './motion.ts';
+import { language, t, translatePage } from './i18n.ts';
+import { MotionSource } from './motion.ts';
 import { Room } from './room.ts';
 import { REACHES, loadSettings, saveSettings, type Reach, type Settings } from './settings.ts';
 import { metres } from './size.ts';
@@ -22,20 +23,6 @@ const LENS = 0.025;
 const CAMERA_DELAY = DELAY + 35;
 /** The camera gets this many ms to find its place in the room. */
 const SEARCH = 12_000;
-
-const PROBLEMS: Record<MotionProblem, string> = {
-  insecure: 'Browser geben Bewegungsdaten nur über https frei. Öffne die Seite unter einer Adresse mit https.',
-  missing:
-    'Hier kommen keine Bewegungsdaten an. Du brauchst ein Telefon oder Tablet, und die Bewegungssensoren dürfen in den Einstellungen des Browsers nicht gesperrt sein.',
-  denied:
-    'Die Seite darf die Bewegungssensoren nicht nutzen. Lade sie neu und tippe auf „Erlauben“. Fragt der Browser nicht mehr, schließ ihn ganz und öffne ihn neu.',
-};
-const HOW = {
-  tilt: 'Neig das Telefon nach links oder rechts. Der Schläger unten folgt dir schon.',
-  slide: 'Schieb das Telefon nach links oder rechts. Der Schläger unten geht genauso weit mit. Die Kamera hinten braucht freie Sicht.',
-};
-const NO_CAMERA = 'Die Kamera ließ sich nicht starten, und ohne sie geht das Schieben nicht. Vielleicht ist sie für diese Seite gesperrt. Du steuerst jetzt durch Neigen.';
-const NO_HOLD = 'Die Kamera hat sich hier nicht zurechtgefunden. Sie braucht Licht und freie Sicht auf etwas mit Muster. Du steuerst jetzt durch Neigen.';
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const radios = (name: string) => [...document.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)];
@@ -87,11 +74,11 @@ function setState(next: State): void {
 function showMenu(note?: string): void {
   const { player, cpu } = game.score;
   const [title, play] = game.winner
-    ? [game.winner === 'player' ? 'Gewonnen' : 'Verloren', 'Noch einmal']
-    : gameStarted() ? ['Pause', 'Weiter'] : ['Bereit', 'Start'];
+    ? [game.winner === 'player' ? t.won : t.lost, t.again]
+    : gameStarted() ? [t.pauseTitle, t.resume] : [t.readyTitle, t.start];
   $('#menu-title').textContent = title;
-  const how = sliding() ? HOW.slide : HOW.tilt;
-  $('#menu-text').textContent = note ?? (game.winner ? `${player} zu ${cpu}` : how);
+  const how = sliding() ? t.howSlide : t.howTilt;
+  $('#menu-text').textContent = note ?? (game.winner ? t.score(player, cpu) : how);
   $('#play').textContent = play;
   setState('menu');
 }
@@ -117,7 +104,7 @@ function applySettings(): void {
   for (const input of radios('reach')) input.checked = input.value === settings.reach;
   if (!sliding()) camera.stop();
   $('#sound').setAttribute('aria-pressed', String(settings.sound));
-  $('#sound span').textContent = settings.sound ? 'an' : 'aus';
+  $('#sound .on-off').textContent = settings.sound ? t.on : t.off;
 }
 
 // ---------------------------------------------------------------- sensors
@@ -126,14 +113,14 @@ async function begin(): Promise<void> {
   sound.unlock();
   // Has to be asked for within the click, just like the full screen.
   const started = motion.start();
-  showLoading('Ich suche den Bewegungssensor.');
+  showLoading(t.findSensor);
   void keepAwake();
   void fillScreen();
   const problem = await started;
   await checkCamera();
   if (problem) {
     if (document.fullscreenElement) void document.exitFullscreen();
-    showError(PROBLEMS[problem]);
+    showError(t[problem]);
   } else showMenu();
 }
 
@@ -174,12 +161,12 @@ async function findPlace(): Promise<string | null> {
   if (camera.on) return null;
   // Has to be asked for within the click.
   const started = camera.start(document.body);
-  showLoading('Beweg das Telefon ein wenig, damit die Kamera sich zurechtfindet. Diese Seite bekommt nur die Lage des Telefons, kein Bild.');
-  let problem: string | null = (await started) ? null : NO_CAMERA;
+  showLoading(t.findPlace);
+  let problem: string | null = (await started) ? null : t.noCamera;
   const deadline = performance.now() + SEARCH;
   while (!problem && !controls.room.tracks(performance.now())) {
-    if (!camera.on) problem = NO_CAMERA;
-    else if (performance.now() > deadline) problem = NO_HOLD;
+    if (!camera.on) problem = t.noCamera;
+    else if (performance.now() > deadline) problem = t.noHold;
     else await new Promise((resolve) => setTimeout(resolve, 50));
   }
   if (problem) {
@@ -275,16 +262,16 @@ function pause(): void {
 
 // ---------------------------------------------------------------- measuring
 
-const number = new Intl.NumberFormat('de', { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'exceptZero' });
+const number = new Intl.NumberFormat(language, { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'exceptZero' });
 
 function showMeasurement(): void {
   const way = (ruler: Slide | Room) => `${number.format((ruler.position - 0.5) * ruler.range * 100)} cm`;
   const seen = camera.on && rulers.room.tracks(performance.now());
   $('#measured-way').textContent = way(rulers.slide);
-  $('#measured-seen').textContent = seen ? way(rulers.room) : 'aus';
-  $('#measured-poses').textContent = seen ? `${Math.round(rulers.room.delay)} ms alt` : 'aus';
+  $('#measured-seen').textContent = seen ? way(rulers.room) : t.off;
+  $('#measured-poses').textContent = seen ? t.age(Math.round(rulers.room.delay)) : t.off;
   $('#measured-angle').textContent = `${number.format(((level.position - 0.5) * 2 * level.reach * 180) / Math.PI)}°`;
-  $('#measured-rate').textContent = `${Math.round(1000 / motion.clock.interval)} pro Sekunde`;
+  $('#measured-rate').textContent = t.perSecond(Math.round(1000 / motion.clock.interval));
 }
 
 async function measure(): Promise<void> {
@@ -297,12 +284,12 @@ async function share(): Promise<void> {
   const display = { width: screen.width, height: screen.height, ratio: devicePixelRatio };
   const data = { browser: navigator.userAgent, display, gyroscope: hasGyroscope, delay: controls.room.delay, ...recording };
   // JSON inside, but Chrome on Android shares only a few file types, and text is one of them.
-  const file = new File([JSON.stringify(data)], 'inertiapong-messung.txt', { type: 'text/plain' });
+  const file = new File([JSON.stringify(data)], t.fileName, { type: 'text/plain' });
   const result = $('#share-result');
   try {
     if (navigator.canShare?.({ files: [file] })) {
       await navigator.share({ files: [file] });
-      result.textContent = 'Geteilt.';
+      result.textContent = t.shared;
       return;
     }
   } catch (error) {
@@ -313,7 +300,7 @@ async function share(): Promise<void> {
   link.download = file.name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
-  result.textContent = 'Als Datei gespeichert.';
+  result.textContent = t.saved;
 }
 
 // ---------------------------------------------------------------- input
@@ -370,6 +357,7 @@ camera.onFrame = () => {
   drawn = false;
 };
 
+translatePage();
 applySettings();
 void checkCamera();
 requestAnimationFrame(onFrame);

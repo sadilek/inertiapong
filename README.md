@@ -16,22 +16,20 @@ Click it for the version with sound. The game and its steering are real, only th
 
 ## How to play
 
-1. Tap "Los" and allow the motion sensors if the browser asks.
+1. Tap "Go" and allow the motion sensors if the browser asks.
 2. Tilt the phone so that its left or its right edge goes down. The paddle at the bottom already follows, as if it slid downhill.
 3. Tap "Start". You play against the computer at the top, and the first to eleven points wins. Tap the court to pause.
 
-The game speaks German only. These are the choices in its menu:
-
 | Menu | |
 | --- | --- |
-| Neigen | Steer by tilting |
-| Schieben | Steer by sliding. One centimeter of the phone is one centimeter of the paddle. |
-| kurz, mittel, weit | How far you have to tilt |
-| Mitte setzen | Make the way you hold the phone now the middle of the court |
-| Ton | Sound on and off |
-| Messen | See what the sensors measure, and save the last 90 seconds as a file |
+| Tilting | Steer by tilting |
+| Sliding | Steer by sliding. One centimeter of the phone is one centimeter of the paddle. |
+| short, medium, far | How far you have to tilt |
+| Set middle | Make the way you hold the phone now the middle of the court |
+| Sound | Sound on and off |
+| Measure | See what the sensors measure, and save the last 90 seconds as a file |
 
-Tilting needs a phone with motion sensors and a current browser. Sliding also needs the camera and Chrome on Android with [ARCore](https://developers.google.com/ar/devices). Elsewhere, on an iPhone for example, the menu offers only tilting. So far I have tried the game on an Android phone only.
+Tilting needs a phone with motion sensors and a current browser. Sliding also needs the camera and Chrome on Android with [ARCore](https://developers.google.com/ar/devices). Elsewhere, on an iPhone for example, the menu offers only tilting. So far I have tried the game on an Android phone only. It speaks German and English and picks the language your browser prefers.
 
 ## Privacy
 

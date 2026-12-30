@@ -1,6 +1,6 @@
 # Inertiapong
 
-Pong auf dem Telefon, gesteuert mit dem Telefon selbst: durch Neigen oder seitliches Schieben. Schwesterprojekt von `../fingerpong` (Zeigefinger vor der Webcam). TypeScript und Vite, kein Framework. Oberfläche auf Deutsch, README, Code und Kommentare auf Englisch.
+Pong auf dem Telefon, gesteuert mit dem Telefon selbst: durch Neigen oder seitliches Schieben. Schwesterprojekt von `../fingerpong` (Zeigefinger vor der Webcam). TypeScript und Vite, kein Framework. Oberfläche auf Deutsch und Englisch, README, Code und Kommentare auf Englisch.
 
 ## Befehle
 - `npm run phone` startet den Entwicklungsserver und macht ihn per Tailscale unter https für die eigenen Geräte erreichbar. Ohne https geben Browser keine Bewegungsdaten heraus.
@@ -22,6 +22,7 @@ Veröffentlicht unter https://sadilek.github.io/inertiapong/. Jeder Push auf `ma
 - **`slide.ts` (nur Sensor) überbrückt Momente im Spiel, in denen die Kamera nichts sieht.** In der Ruhe wird die Geschwindigkeit auf null gesetzt und der Fehler der letzten Bewegung herausgerechnet. Eine strengere Ruheerkennung (Abstand zur vorhergesagten Schwerkraft) war in der Simulation schlechter.
 - **Die Ruheschwelle passt sich dem Zittern der Hand an.** Mit fester Schwelle zählt eine zittrige Hand nie als ruhig.
 - **iOS meldet die Beschleunigung mit umgekehrtem Vorzeichen.** `motion.ts` vergleicht sie einmal mit den Winkeln aus `deviceorientation`, statt den Browser zu erraten.
+- **Alle Texte der Oberfläche stehen in `src/i18n.ts`**, immer in beiden Sprachen. `index.html` verweist mit `data-text` darauf. Es gilt die erste Sprache aus `navigator.languages`, die Deutsch oder Englisch ist, sonst Englisch. Genauso macht es Fingerpong.
 - **Eigene Sensorfusion statt `event.acceleration`.** Wie gut Telefone die Schwerkraft herausrechnen, ist sehr verschieden.
 
 ## Fakten zu den Sensoren (aus den Quellen von Chromium und WebKit, Dezember 2026)
@@ -34,7 +35,7 @@ Veröffentlicht unter https://sadilek.github.io/inertiapong/. Jeder Push auf `ma
 - Den Android-Emulator gibt es mit ARCore nur für x86, auf dem Mac mit Apple-Chip hilft er also nicht.
 
 ## Bilder der README
-`docs/how-it-works.svg` ist gezeichnet. `docs/inertiapong.gif` und `public/inertiapong.mp4` zeigen die echte App auf einem gezeichneten Telefon. Hand, Sensor und Kamera kommen aus `scripts/model.ts`, ein Skript spielt. Das Aufnahmeskript liegt nicht im Repo. GitHub spielt Videos aus dem Repo nicht ab, deshalb verlinkt das GIF auf die MP4-Datei auf der Spielseite. Ändert sich die Oberfläche deutlich, veralten beide.
+`docs/how-it-works.svg` ist gezeichnet. `docs/inertiapong.gif` und `public/inertiapong.mp4` zeigen die echte App mit englischer Oberfläche auf einem gezeichneten Telefon. Hand, Sensor und Kamera kommen aus `scripts/model.ts`, ein Skript spielt. Das Aufnahmeskript liegt nicht im Repo. GitHub spielt Videos aus dem Repo nicht ab, deshalb verlinkt das GIF auf die MP4-Datei auf der Spielseite. Ändert sich die Oberfläche deutlich, veralten beide.
 
 ## Stand der Prüfung
 - Auf einem Android-Telefon ausprobiert: Neigen ist gut, Schieben mit Kamera geht „erstaunlich gut“, Schieben nur mit dem Sensor „praktisch gar nicht“ (30.12.2026). Die Simulation ist beim Sensor allein also zu freundlich. Messdaten vom Telefon gibt es noch nicht.
