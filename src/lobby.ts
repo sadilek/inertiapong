@@ -3,16 +3,12 @@ import './lobby.css';
 import sections from './lobby.html?raw';
 import { findNetwork } from './address.ts';
 import { t, translate } from './i18n.ts';
-import { forgetInvitation, invitation } from './invitation.ts';
+import { forgetInvitation, invitation, ownCode } from './invitation.ts';
 import { Nearby, thisDevice, type Card, type Phone } from './nearby.ts';
 import { Pairing, type Status, type Word } from './pairing.ts';
-import { recall, remember } from './session.ts';
+import { recall, remember } from './memory.ts';
 
-/**
- * Whoever was away for this many ms, e.g. in another app, loads the page anew. The
- * connections are probably gone, and the others find a new phone much sooner than
- * one that they have already met.
- */
+/** After this many ms in another app, the connections are probably gone. */
 const AWAY = 5000;
 
 type Screen = 'search' | 'asking' | 'asked';
@@ -37,7 +33,6 @@ interface Options {
 }
 
 const $ = <T extends Element = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
-const randomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (byte) => (byte % 36).toString(36)).join('');
 export const nameOf = (phone: Card | undefined): string => (phone && t.animals[phone.animal]) ?? '?';
 
 /**
@@ -49,19 +44,20 @@ export class Lobby {
   private readonly options: Options;
   private readonly pairing: Pairing;
   private nearby: Nearby | undefined;
-  private animal = recall('animal', () => Math.floor(Math.random() * t.animals.length));
+  private animal = remember('animal', recall<number>('animal') ?? Math.floor(Math.random() * t.animals.length));
   /** With our code at the end. Others get it as a picture or as a link. */
-  private readonly link = `${location.origin}${location.pathname}#${recall('code', randomCode)}`;
+  private readonly link = `${location.origin}${location.pathname}#${ownCode()}`;
   /** Null while the page shows something else. */
   private screen: Screen | null = null;
   private partner: Phone | undefined;
   /** With these we have already done something, so nobody has to say yes again. */
   private readonly familiar = new Set<string>();
-  /** Whoever scanned a code asks on its own, but only once. */
+  /** Whoever scanned a code or followed a link asks on its own, but only once. */
   private greet: (() => void) | undefined;
   /** The last word has to be out before we leave. */
   private said: Promise<void> = Promise.resolve();
   private hiddenSince = 0;
+  /** The next search needs a new page: the others find a new phone much sooner than one that they have already met. */
   private stale = false;
   /** The page itself says what comes next. */
   private quiet = false;
@@ -157,18 +153,19 @@ export class Lobby {
 
   private async search(): Promise<void> {
     const { options } = this;
-    const card = (host: boolean): Card => ({ animal: this.animal, device: thisDevice(), host });
     const nearby = (this.nearby = new Nearby());
+    const card = (): Card => ({ animal: this.animal, device: thisDevice() });
+    this.greet = undefined;
     const isOver = () => this.nearby !== nearby;
     nearby.onChange = () => {
       if (isOver()) return;
       this.avoidTwins(nearby);
       this.list(nearby);
-      // Scanning the code was the question already.
-      const host = this.greet && [...nearby.phones.values()].find((phone) => phone.host);
-      if (!host) return;
-      this.greet?.();
-      this.pairing.ask(host.id);
+      // Scanning the code was the question already. The other phone shows it, or it followed the same link.
+      const [other] = nearby.phones.values();
+      if (!this.greet || !other) return;
+      this.greet();
+      this.pairing.ask(other.id);
     };
     nearby.onLeave = (id) => void (isOver() || this.pairing.lose(id));
     nearby.onWord = (phone, word: Word) => {
@@ -184,16 +181,16 @@ export class Lobby {
     $('#hint').textContent = options.searching;
     this.list(nearby);
     if (invitation) {
-      nearby.join(`${options.purpose} code ${invitation}`, card(false), true);
+      nearby.join(`${options.purpose} code ${invitation}`, card(), true);
       await new Promise<void>((resolve) => (this.greet = resolve));
       this.greet = undefined;
       document.body.removeAttribute('data-invited');
       if (isOver()) return;
     }
-    nearby.join(`${options.purpose} code ${recall('code', randomCode)}`, card(true), true);
+    nearby.join(`${options.purpose} code ${ownCode()}`, card(), true);
     const network = await findNetwork();
     if (isOver()) return;
-    if (network) nearby.join(`${options.purpose} network ${network}`, card(true), false);
+    if (network) nearby.join(`${options.purpose} network ${network}`, card(), false);
     else if (!nearby.phones.size) $('#hint').textContent = t.unknownNetwork;
   }
 
@@ -284,16 +281,24 @@ export class Lobby {
     $('#leave').addEventListener('click', () => this.options.leave?.());
 
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) this.hiddenSince = performance.now();
-      else if (this.nearby && performance.now() - this.hiddenSince > AWAY) {
+      const searching = this.screen === 'search';
+      if (document.hidden) {
+        this.hiddenSince = performance.now();
+        if (!searching) return;
+        // Nobody could answer here. And if the player opens the own link, others must not meet this page instead.
+        const { nearby } = this;
+        this.nearby = undefined;
         this.stale = true;
-        if (this.screen === 'search') this.show('search');
+        void nearby?.leave();
+      } else {
+        if (this.nearby && performance.now() - this.hiddenSince > AWAY) this.stale = true;
+        if (searching && this.stale) this.show('search');
       }
     });
     // Says goodbye, otherwise the others would still see this phone for a while.
     addEventListener('pagehide', () => void this.nearby?.leave());
     addEventListener('pageshow', ({ persisted }) => {
-      if (persisted && this.nearby) this.options.renew();
+      if (persisted && (this.nearby || this.screen)) this.options.renew();
     });
   }
 }

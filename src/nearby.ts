@@ -14,8 +14,6 @@ export interface Card {
   /** Number of its name in the list of animals, which every phone shows in its own language. */
   animal: number;
   device: Device;
-  /** It shows the code that others scan. */
-  host: boolean;
 }
 
 export interface Phone extends Card {
@@ -67,7 +65,7 @@ export class Nearby {
   join(name: string, card: Card, invited: boolean): void {
     // Without a stored identity, nobody can recognise a phone on the next visit.
     const room = joinRoom({ appId: APP, identity: 'none', relayConfig: { warnOnRelayFailure: false } }, name);
-    const cards = room.makeAction<{ animal: number; device: string; host: boolean }>('card');
+    const cards = room.makeAction<{ animal: number; device: string }>('card');
     const words = room.makeAction<string>('word');
     const reports = room.makeAction<Record<string, number | string>>('report');
     this.rooms.set(room, {
@@ -160,9 +158,9 @@ export class Nearby {
 
 function readCard(data: unknown): Card | null {
   if (typeof data !== 'object' || data === null) return null;
-  const { animal, device, host } = data as Record<string, unknown>;
+  const { animal, device } = data as Record<string, unknown>;
   if (!Number.isInteger(animal) || !DEVICES.includes(device as Device)) return null;
-  return { animal: animal as number, device: device as Device, host: host === true };
+  return { animal: animal as number, device: device as Device };
 }
 
 /**

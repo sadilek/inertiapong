@@ -6,13 +6,13 @@ import { Court } from './court.ts';
 import { DELAY, Follower } from './follow.ts';
 import { Game, PADDLE, W, clampPaddle, type GameEvent } from './game.ts';
 import { language, t, translate } from './i18n.ts';
-import { forgetInvitation, invitation } from './invitation.ts';
+import { forgetInvitation, invitation, isOwnLink } from './invitation.ts';
 import type { Lobby } from './lobby.ts';
 import { Match } from './match.ts';
 import { MotionSource } from './motion.ts';
 import type { Phone } from './nearby.ts';
 import { Room } from './room.ts';
-import { recall, remember } from './session.ts';
+import { recall, remember } from './memory.ts';
 import { REACHES, loadSettings, saveSettings, type Reach, type Settings } from './settings.ts';
 import { shareFile } from './share.ts';
 import { metres } from './size.ts';
@@ -137,17 +137,34 @@ function applySettings(): void {
 async function begin(): Promise<void> {
   sound.unlock();
   // Has to be asked for within the click, just like the full screen.
-  const started = motion.start();
-  showLoading(t.findSensor);
+  const found = findSensor();
   void keepAwake();
   void fillScreen();
-  const problem = await started;
+  if (!(await found)) return;
   await checkCamera();
+  if (!match && (invitation || recall('searching'))) void findPartner();
+  else showMenu();
+}
+
+/** Goes on with the search for another player after the page has loaded anew. */
+function resume(): void {
+  // Without a click, an iPhone may refuse. Then it happens on the way out of the menu.
+  void motion.start();
+  void keepAwake();
+  void findPartner();
+}
+
+/** Call it from a click. @returns false if it failed, and then the player sees why */
+async function findSensor(): Promise<boolean> {
+  if (motion.ready) return true;
+  const started = motion.start();
+  showLoading(t.findSensor);
+  const problem = await started;
   if (problem) {
     if (document.fullscreenElement) void document.exitFullscreen();
     showError(t[problem]);
-  } else if (invitation || recall('searching', () => false)) void findPartner();
-  else showMenu();
+  }
+  return !problem;
 }
 
 async function checkCamera(): Promise<void> {
@@ -281,9 +298,10 @@ function showNotice(now: number): void {
 async function play(): Promise<void> {
   sound.unlock();
   const against = match;
+  // The other one may leave in the meantime.
+  if (!(await findSensor()) || match !== against) return;
   if (sliding()) {
     const problem = await findPlace();
-    // The other one left in the meantime.
     if (match !== against) return;
     if (problem) {
       showMenu(problem);
@@ -326,7 +344,7 @@ async function findPartner(): Promise<void> {
     showMenu(t.noRelay);
     return;
   }
-  // So that the search goes on if the page has to load anew.
+  // So that the search goes on if the page loads anew.
   remember('searching', true);
   lobby.open();
 }
@@ -380,6 +398,7 @@ function showMeasurement(): void {
 
 async function measure(): Promise<void> {
   $('#share-result').textContent = '';
+  if (!(await findSensor())) return;
   if (sliding()) $('#share-result').textContent = (await findPlace()) ?? '';
   setState('measure');
 }
@@ -459,4 +478,5 @@ translate();
 document.body.toggleAttribute('data-invited', !!invitation);
 applySettings();
 void checkCamera();
+if (isOwnLink || recall('searching')) resume();
 requestAnimationFrame(onFrame);

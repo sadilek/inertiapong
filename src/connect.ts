@@ -6,7 +6,7 @@ import { SHORTEST_FLIGHT } from './game.ts';
 import { language, t, translate } from './i18n.ts';
 import { Lobby } from './lobby.ts';
 import { isLocal, kindsOfAddress, type Phone } from './nearby.ts';
-import { recall, remember } from './session.ts';
+import { recall, remember } from './memory.ts';
 import { shareFile } from './share.ts';
 import { Timing, isReport, quantile, type Report } from './timing.ts';
 
@@ -24,8 +24,8 @@ const FLASH = 150;
 const $ = <T extends Element = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 
 let trial: Trial | undefined;
-/** All tests of this visit, for sharing. */
-const trials = recall<unknown[]>('trials', () => []);
+/** All recent tests, for sharing. */
+const trials = recall<unknown[]>('trials') ?? [];
 
 const number = (value: number, digits = 0) =>
   new Intl.NumberFormat(language, { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(value);

@@ -38,7 +38,7 @@ Tilting needs a phone with motion sensors and a current browser. Sliding also ne
 2. Every phone has the name of an animal. Tap the other one in the list, then tap "Yes" over there.
 3. Both of you tap "Start". Each of you is at the bottom of your own screen. Whoever taps the court pauses the game for both.
 
-If the other phone does not show up, scan the QR code with its camera or send it the link. Some guest networks keep devices apart, and there it does not work.
+If the other phone does not show up, scan the QR code with its camera or send it the link. After sending the link, come back to the game. The code stays the same for an hour, and as soon as both phones show the game, they connect. Some guest networks keep devices apart, and there it does not work.
 
 Your own phone alone decides whether you hit the ball, so your paddle reacts at once. It then tells the other phone when and where the ball left, by a clock that the two have agreed on. The other phone draws the ball where it is at that moment, so the delay does not slow the ball down, and it costs both of you the same time to react. Between an iPhone and an Android phone on my Wi-Fi that was about 5 ms, while the fastest ball flies for 860 ms. If the news takes longer than 150 ms, the ball starts again, and if the connection is interrupted, it waits.
 
@@ -48,7 +48,7 @@ I have tried two players only with browsers on one computer so far, among them S
 
 Against the computer, everything stays on your phone. For sliding, the browser watches the room through the rear camera to find out where the phone is. The game gets only the position from it, never a picture. The measurements leave the game only if you share the file yourself.
 
-As soon as you tap "Two players", the game asks a STUN server of Google or Cloudflare for your public address and announces your phone, in scrambled form, on public Nostr servers. Phones with the same public address find each other there and then connect directly, so they learn each other's address. The game itself runs only between the two phones. The [connection test](https://sadilek.github.io/inertiapong/connect.html), which measures the delay between two phones, works the same way.
+As soon as you tap "Two players", the game asks a STUN server of Google or Cloudflare for your public address and announces your phone, in scrambled form, on public Nostr servers. Phones with the same public address find each other there and then connect directly, so they learn each other's address. If you leave the game without tapping "Back" or "Quit" and open it again within an hour, the search goes on by itself. The game itself runs only between the two phones. The [connection test](https://sadilek.github.io/inertiapong/connect.html), which measures the delay between two phones, works the same way.
 
 ## Development
 

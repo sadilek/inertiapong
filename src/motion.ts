@@ -41,8 +41,14 @@ export class MotionSource {
   private events = 0;
   private started = false;
 
+  /** Whether samples arrive. */
+  get ready(): boolean {
+    return this.sign !== 0;
+  }
+
   /**
-   * Call it from a click, iOS asks the player for permission then.
+   * Call it from a click, iOS asks the player for permission then. Without a click,
+   * it works only where nobody has to be asked.
    * @returns what is in the way, or null once samples arrive
    */
   async start(): Promise<MotionProblem | null> {
@@ -65,8 +71,8 @@ export class MotionSource {
       window.addEventListener('devicemotion', (e) => this.read(e));
     }
     const deadline = performance.now() + PATIENCE;
-    while (!this.sign && performance.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 30));
-    return this.sign ? null : 'missing';
+    while (!this.ready && performance.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 30));
+    return this.ready ? null : 'missing';
   }
 
   private read(e: DeviceMotionEvent): void {
