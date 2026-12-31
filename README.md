@@ -35,6 +35,8 @@ Tilting needs a phone with motion sensors and a current browser. Sliding also ne
 
 Everything stays on your phone. For sliding, the browser watches the room through the rear camera to find out where the phone is. The game gets only the position from it, never a picture. The measurements leave the game only if you share the file yourself.
 
+One page is different: the [connection test](https://sadilek.github.io/inertiapong/connect.html), a first step towards playing with two phones. It asks a STUN server of Google or Cloudflare for your public address, meets the other phone through public Nostr servers, and then connects the two directly.
+
 ## Development
 
 ```sh
@@ -50,4 +52,4 @@ Tilting compares the phone with the direction of gravity, so it cannot drift. Fo
 
 ## Credits
 
-The font [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P), SIL Open Font License 1.1. The build contains the license text in `licenses/`.
+The font [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P), SIL Open Font License 1.1. The connection test uses [Trystero](https://github.com/dmotz/trystero) and [uqr](https://github.com/unjs/uqr), both MIT License. The build contains the license texts in `licenses/`.

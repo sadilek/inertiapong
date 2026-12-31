@@ -13,6 +13,8 @@ Veröffentlicht unter https://sadilek.github.io/inertiapong/. Jeder Push auf `ma
 ## Aufbau
 `devicemotion` → `motion.ts` (Vorzeichen, Bildschirmachsen, gleichmäßiger Takt aus `clock.ts`) → `tilt.ts`, `slide.ts` oder `room.ts` (Position 0 bis 1) → `follow.ts` (vorausrechnen, glätten) → `game.ts` (Regeln) → `court.ts` (zeichnen). `camera.ts` holt die Lage des Telefons über WebXR und füttert damit `room.ts`. `rest.ts` erkennt für `slide.ts`, wann das Telefon ruht. `size.ts` schätzt die echte Größe der Anzeige. `main.ts` verbindet alles. `scripts/model.ts` ist das Modell von Hand, Sensor und Kamera für Simulation und Tests.
 
+Die Testseite für zwei Telefone ist `connect.html` mit `connect.ts`. `address.ts` erfragt die öffentliche Adresse, `nearby.ts` stellt mit Trystero die Verbindungen her, `pairing.ts` regelt Anfrage und Zusage, `timing.ts` gleicht die Uhren ab und misst die Laufzeit. Das Spiel selbst lädt davon nichts.
+
 ## Entscheidungen
 - **Jeder Besuch beginnt mit dem Neigen**, die Wahl der Steuerung wird absichtlich nicht gespeichert (30.12.2026). Der Winkel zwischen Querachse und Horizont ist absolut, die Schwerkraft verhindert Drift. Auf einem echten Telefon ausprobiert und für gut befunden (29.12.2026).
 - **Beim Schieben geht der Schläger mit dem Telefon mit.** Telefon nach rechts heißt Schläger nach rechts, 1 cm ist 1 cm auf der Anzeige. Die Fassung mit umgekehrter Richtung (Schläger steht fest im Raum, das Spielfeld bewegt sich unter ihm) fühlte sich beim Ausprobieren unnatürlich an und ist verworfen (30.12.2026).
@@ -24,6 +26,15 @@ Veröffentlicht unter https://sadilek.github.io/inertiapong/. Jeder Push auf `ma
 - **iOS meldet die Beschleunigung mit umgekehrtem Vorzeichen.** `motion.ts` vergleicht sie einmal mit den Winkeln aus `deviceorientation`, statt den Browser zu erraten.
 - **Alle Texte der Oberfläche stehen in `src/i18n.ts`**, immer in beiden Sprachen. `index.html` verweist mit `data-text` darauf. Es gilt die erste Sprache aus `navigator.languages`, die Deutsch oder Englisch ist, sonst Englisch. Genauso macht es Fingerpong.
 - **Eigene Sensorfusion statt `event.acceleration`.** Wie gut Telefone die Schwerkraft herausrechnen, ist sehr verschieden.
+
+## Zu zweit spielen (in Arbeit, Stand 31.12.2026)
+Bisher gibt es nur die Testseite https://sadilek.github.io/inertiapong/connect.html. Verlinkt ist sie nur in der README unter „Privacy“. Sie soll zeigen, ob sich zwei echte Telefone finden und wie groß Laufzeit und Ausreißer im WLAN sind.
+- **WebRTC im WLAN, nicht Bluetooth.** Safari kann kein Web Bluetooth, und auch in Chrome kann eine Seite nur Zubehör ansprechen, kein zweites Telefon. NFC von Telefon zu Telefon kann eine Webseite auf keinem der beiden Systeme auslösen.
+- **Gefunden wird über die gemeinsame öffentliche Adresse.** Eine Webseite darf das lokale Netz nicht absuchen. Deshalb erfragt jedes Telefon seine öffentliche Adresse per STUN und nimmt sie als Namen des Treffpunkts bei Trystero. Fremde mit derselben Adresse können auftauchen (Hotel, Mobilfunk), darum muss der andere zusagen. Wer den QR-Code gescannt hat, wird nicht noch einmal gefragt.
+- **Trystero stellt nur vor** (öffentliche Nostr-Server, kein Konto), danach reden die Telefone direkt miteinander. Einen Server zum Weiterleiten (TURN) gibt es nicht, in Netzen mit getrennten Geräten klappt es also nicht.
+- **Eigener Datenkanal ohne Wiederholung** (`fast` in `nearby.ts`). Sonst hielte ein verlorenes Paket alle folgenden auf.
+- **Nach mehr als 5 s in einer anderen App lädt die Seite neu.** Die anderen finden ein neues Telefon sofort, eines mit alter Kennung erst nach etwa einer Minute.
+- **Geplante Fairness im Spiel:** Jedes Telefon entscheidet über seinen eigenen Schläger, der sofort reagiert. Treffer tragen ihren Zeitpunkt auf der gemeinsamen Uhr, die Laufzeit verschwindet im Ballflug, und beide verlieren gleich viel Zeit zum Reagieren.
 
 ## Fakten zu den Sensoren (aus den Quellen von Chromium und WebKit, Dezember 2026)
 - Höchstens 60 Messungen pro Sekunde, in beiden Browsern
@@ -39,6 +50,7 @@ Veröffentlicht unter https://sadilek.github.io/inertiapong/. Jeder Push auf `ma
 
 ## Stand der Prüfung
 - Auf einem Android-Telefon ausprobiert: Neigen ist gut, Schieben mit Kamera geht „erstaunlich gut“, Schieben nur mit dem Sensor „praktisch gar nicht“ (30.12.2026). Die Simulation ist beim Sensor allein also zu freundlich. Messdaten vom Telefon gibt es noch nicht.
+- Die Testseite für zwei Telefone läuft zwischen zwei Chrome auf dem Mac und zwischen Chrome und Safari im iPhone-Simulator (iOS 27.1), alles auf demselben Rechner. Mit echten Telefonen und echtem WLAN ist sie noch nicht ausprobiert. „Messdaten teilen“ gibt dort alle Tests des Besuchs als Datei aus, `arrivals` sind Nummer, Sendezeit (Uhr des anderen) und Ankunft (eigene Uhr) in ms.
 - Alle Zahlen zur Genauigkeit stammen aus der Simulation. Das Alter der Bilder (50 bis 110 ms) und das Rauschen der Lage (0,5 mm) sind dort Annahmen, ebenso die Verzögerung der Anzeige mit Kamera (`CAMERA_DELAY` in `main.ts`).
 - Geprüft in Chrome ohne Bildschirm mit emulierten Sensoren und einem Ersatz für WebXR.
 - „Messen“ im Menü vergleicht Sensor und Kamera und teilt die letzten 90 Sekunden als Datei, auch die aus dem Spiel davor: `{browser, display, gyroscope, delay, samples: [{at (ms), force (m/s²), rate (rad/s)}], poses: [{at, lens (m), axes}]}`. Damit lässt sich `scripts/model.ts` an echte Daten anpassen.

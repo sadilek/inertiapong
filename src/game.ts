@@ -15,6 +15,8 @@ export const WIN_SCORE = 11;
 
 export const START_SPEED = 420;
 export const MAX_SPEED = 1000;
+/** Seconds the ball needs from one paddle to the other when it is fastest and flies straight. */
+export const SHORTEST_FLIGHT = (PLAYER_Y - CPU_Y - THICK - BALL) / MAX_SPEED;
 /** Every paddle hit makes the ball this much faster. The next serve is slow again. */
 const SPEED_UP = 1.06;
 const MAX_ANGLE = (50 * Math.PI) / 180;

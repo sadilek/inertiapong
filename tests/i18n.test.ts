@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import html from '../index.html?raw';
+import connect from '../connect.html?raw';
+import index from '../index.html?raw';
 import { TEXTS, pickLanguage } from '../src/i18n.ts';
 
 test.each([
@@ -14,9 +15,14 @@ test.each([
   expect(pickLanguage(preferred)).toBe(expected);
 });
 
-test('every text the page refers to exists in both languages', () => {
+test.each(Object.entries({ index, connect }))('every text the page %s refers to exists in both languages', (_, html) => {
   const keys = [...html.matchAll(/data-(?:text|label)="(.+?)"/g)].map((m) => m[1]);
   expect(keys.length).toBeGreaterThan(20);
   for (const texts of Object.values(TEXTS))
     for (const key of keys) expect(texts, key).toHaveProperty(key, expect.any(String));
+});
+
+test('every phone has a name in both languages', () => {
+  expect(TEXTS.en.animals.length).toBe(TEXTS.de.animals.length);
+  for (const { animals } of Object.values(TEXTS)) expect(new Set(animals).size).toBe(animals.length);
 });

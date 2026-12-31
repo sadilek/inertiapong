@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Inertiapong: connection test</title>
+    <meta name="description" content="Connects two phones directly and measures the delay between them." />
+    <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#000000" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M0 0h16v16H0z'/%3E%3Cpath fill='%23fff' d='M3 2h7v2H3zM6 12h7v2H6zM7 7h2v2H7z'/%3E%3C/svg%3E"
+    />
+    <script type="module" src="/src/connect.ts"></script>
+  </head>
+  <body data-state="search">
+    <main>
+      <section class="screen" data-for="search">
+        <h1 class="title" tabindex="-1" data-text="connectTitle"></h1>
+        <p id="you"></p>
+        <div id="nearby" role="status">
+          <p id="hint" data-text="searching"></p>
+          <ul id="phones"></ul>
+        </div>
+        <p id="note" role="alert"></p>
+        <div id="code">
+          <p class="small" data-text="codeHow"></p>
+          <svg id="qr" role="img" data-label="codeLabel"><path /></svg>
+          <div class="options"><button id="link" type="button" data-text="shareLink"></button></div>
+          <p class="small" id="link-result" role="status"></p>
+        </div>
+        <div id="joining">
+          <p data-text="joining"></p>
+          <div class="options"><button id="instead" type="button" data-text="searchInstead"></button></div>
+        </div>
+      </section>
+
+      <section class="screen" data-for="asking">
+        <h2 class="title" tabindex="-1" id="asking-title"></h2>
+        <p data-text="askingHow"></p>
+        <button id="cancel" type="button" data-text="cancel"></button>
+      </section>
+
+      <section class="screen" data-for="asked">
+        <h2 class="title" tabindex="-1" id="asked-title"></h2>
+        <div class="pair">
+          <button id="yes" type="button" data-text="yes"></button>
+          <button id="no" type="button" data-text="no"></button>
+        </div>
+      </section>
+
+      <section class="screen" data-for="together">
+        <div id="flash" aria-hidden="true"></div>
+        <h2 class="title" tabindex="-1" id="seconds"></h2>
+        <p data-text="testHow"></p>
+        <p id="live"></p>
+        <div class="options"><button id="stop" type="button" data-text="cancel"></button></div>
+      </section>
+
+      <section class="screen" data-for="result">
+        <h2 class="title" tabindex="-1" data-text="resultTitle"></h2>
+        <p id="no-result" data-text="noResult"></p>
+        <dl>
+          <div><dt data-text="way"></dt><dd id="way"></dd></div>
+          <div><dt data-text="usual"></dt><dd id="usual"></dd></div>
+          <div><dt data-text="most"></dt><dd id="most"></dd></div>
+          <div><dt data-text="silence"></dt><dd id="silence"></dd></div>
+          <div><dt data-text="packetLoss"></dt><dd id="packet-loss"></dd></div>
+          <div><dt data-text="clocks"></dt><dd id="clocks"></dd></div>
+        </dl>
+        <p id="warning"></p>
+        <button id="again" type="button" data-text="testAgain"></button>
+        <div class="options">
+          <button id="share" type="button" data-text="share"></button>
+          <button id="back" type="button" data-text="back"></button>
+        </div>
+        <p class="small" id="share-result" role="status"></p>
+      </section>
+
+      <section class="screen" data-for="error" role="alert">
+        <h2 class="title" data-text="errorTitle"></h2>
+        <p id="error-text"></p>
+        <button id="retry" type="button" data-text="testAgain"></button>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,107 @@
+[data-state='search'] [data-for='search'],
+[data-state='asking'] [data-for='asking'],
+[data-state='asked'] [data-for='asked'],
+[data-state='together'] [data-for='together'],
+[data-state='result'] [data-for='result'] {
+  display: grid;
+}
+
+:is(h1, h2).title {
+  margin: 0;
+  outline: none;
+}
+
+.screen > div:not(.options) {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+[data-state='search'] main {
+  align-items: start;
+  padding-top: calc(var(--top) + 16px);
+}
+
+#phones {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#phones:empty,
+#link-result:empty,
+#share-result:empty {
+  display: none;
+}
+
+#phones button {
+  width: 100%;
+  min-height: 64px;
+  font-size: 17px;
+}
+
+#phones small {
+  display: block;
+  margin-top: 6px;
+  font: 14px/1.2 ui-monospace, Menlo, Consolas, monospace;
+}
+
+#note {
+  padding: 8px 12px;
+  border: 2px solid var(--dim);
+}
+
+/* Whoever scanned the code only waits, whoever shows it needs no hint about that. */
+body[data-invited] :is(#nearby, #code),
+body:not([data-invited]) #joining {
+  display: none;
+}
+
+#qr {
+  width: min(62vw, 34dvh, 260px);
+  aspect-ratio: 1;
+  background: #fff;
+  shape-rendering: crispEdges;
+}
+
+.screen > .pair {
+  grid-template-columns: 1fr 1fr;
+}
+
+.pair button {
+  width: 100%;
+  min-height: 72px;
+}
+
+.screen > #flash {
+  width: min(56vw, 34dvh);
+  aspect-ratio: 1;
+  background: #222;
+}
+
+.screen > #flash[data-lit] {
+  background: #fff;
+}
+
+#seconds,
+#live {
+  font-variant-numeric: tabular-nums;
+}
+
+body[data-empty] :is(dl, #warning),
+body:not([data-empty]) #no-result {
+  display: none;
+}
+
+dl div {
+  text-align: left;
+}
+
+dd {
+  text-align: right;
+  white-space: nowrap;
+}

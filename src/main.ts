@@ -1,4 +1,5 @@
 import './style.css';
+import { keepAwake } from './awake.ts';
 import { Camera } from './camera.ts';
 import type { Control, MotionSample, Pose } from './control.ts';
 import { Court } from './court.ts';
@@ -8,6 +9,7 @@ import { language, t, translatePage } from './i18n.ts';
 import { MotionSource } from './motion.ts';
 import { Room } from './room.ts';
 import { REACHES, loadSettings, saveSettings, type Reach, type Settings } from './settings.ts';
+import { shareFile } from './share.ts';
 import { metres } from './size.ts';
 import { Slide } from './slide.ts';
 import { Sound } from './sound.ts';
@@ -187,14 +189,6 @@ camera.onEnd = () => {
   pause();
 };
 
-let wakeLock: WakeLockSentinel | null = null;
-
-/** Nobody touches the screen while playing, so the phone would switch it off. */
-async function keepAwake(): Promise<void> {
-  if (wakeLock && !wakeLock.released) return;
-  wakeLock = (await navigator.wakeLock?.request('screen').catch(() => null)) ?? null;
-}
-
 /** Where the browser can lock the orientation (Android), a tilted phone must not turn the picture. */
 async function fillScreen(): Promise<void> {
   if (document.fullscreenElement) return;
@@ -283,24 +277,8 @@ async function measure(): Promise<void> {
 async function share(): Promise<void> {
   const display = { width: screen.width, height: screen.height, ratio: devicePixelRatio };
   const data = { browser: navigator.userAgent, display, gyroscope: hasGyroscope, delay: controls.room.delay, ...recording };
-  // JSON inside, but Chrome on Android shares only a few file types, and text is one of them.
-  const file = new File([JSON.stringify(data)], t.fileName, { type: 'text/plain' });
-  const result = $('#share-result');
-  try {
-    if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file] });
-      result.textContent = t.shared;
-      return;
-    }
-  } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') return;
-  }
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(file);
-  link.download = file.name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
-  result.textContent = t.saved;
+  const result = await shareFile(t.fileName, data);
+  if (result !== 'cancelled') $('#share-result').textContent = t[result];
 }
 
 // ---------------------------------------------------------------- input
