@@ -30,7 +30,7 @@ Click it for the version with sound. The game and its steering are real, only th
 | Sound | Sound on and off |
 | Measure | See what the sensors measure, and save the last 90 seconds as a file |
 
-Tilting needs a phone with motion sensors and a current browser. Sliding also needs the camera and Chrome on Android with [ARCore](https://developers.google.com/ar/devices). Elsewhere, on an iPhone for example, the menu offers only tilting. So far I have tried the game on an Android phone only. It speaks German and English and picks the language your browser prefers.
+Tilting needs a phone with motion sensors and a current browser. Sliding also needs the camera and Chrome on Android with [ARCore](https://developers.google.com/ar/devices). Elsewhere, on an iPhone for example, the menu offers only tilting. I have tried the game on an Android phone and an iPhone. It speaks German and English and picks the language your browser prefers.
 
 ## Two players
 
@@ -38,11 +38,11 @@ Tilting needs a phone with motion sensors and a current browser. Sliding also ne
 2. Every phone has the name of an animal. Tap the other one in the list, then tap "Yes" over there.
 3. Both of you tap "Start". Each of you is at the bottom of your own screen. Whoever taps the court pauses the game for both.
 
-If the other phone does not show up, scan the QR code with its camera or send it the link. After sending the link, come back to the game. The code stays the same for an hour, and as soon as both phones show the game, they connect. Some guest networks keep devices apart, and there it does not work.
+If the other phone does not show up, scan the QR code with its camera or send it the link. After sending the link, come back to the game. The code stays the same for an hour, and as soon as both phones show the game, they connect. With the code or the link, the phones do not have to be in the same Wi-Fi. Some networks do not allow direct connections, for example guest networks that keep devices apart, and there it does not work.
 
 Your own phone alone decides whether you hit the ball, so your paddle reacts at once. It then tells the other phone when and where the ball left, by a clock that the two have agreed on. The other phone draws the ball where it is at that moment, so the delay does not slow the ball down, and it costs both of you the same time to react. Between an iPhone and an Android phone on my Wi-Fi that was about 5 ms, while the fastest ball flies for 860 ms. If the news takes longer than 150 ms, the ball starts again, and if the connection is interrupted, it waits.
 
-I have tried two players only with browsers on one computer so far, among them Safari in the iPhone simulator.
+I have played it with an iPhone on my Wi-Fi against an Android phone on the mobile network, and it worked without a flaw.
 
 ## Privacy
 
