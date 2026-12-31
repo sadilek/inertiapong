@@ -100,6 +100,11 @@ h1 {
   line-height: 1.5;
 }
 
+:is(h1, h2).title {
+  margin: 0;
+  outline: none;
+}
+
 .boxed p:not(.title) {
   font-size: 15px;
   line-height: 1.4;
@@ -131,6 +136,28 @@ button:active {
 input:focus-visible + span {
   outline: 3px solid #fff;
   outline-offset: 3px;
+}
+
+/* Two buttons of the same width. */
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+}
+
+.pair button {
+  padding-inline: 8px;
+}
+
+button.second {
+  background: #000;
+  box-shadow: inset 0 0 0 3px #fff;
+  color: #fff;
+}
+
+button.second:active {
+  background: #333;
 }
 
 .options {
@@ -201,17 +228,23 @@ body:not([data-can-slide]) :is(#steering, .if-slide) {
   display: none;
 }
 
-#blind {
-  display: none;
+/* Always there, because screen readers announce only what changes in a place that they know. */
+#notice {
   grid-area: 1 / 1;
   margin: 0;
-  padding: 4px 12px;
   background: #000;
   color: var(--dim);
+  text-align: center;
+  /* A tap on it is a tap on the court. */
+  pointer-events: none;
 }
 
-[data-state='playing'][data-blind] #blind {
-  display: block;
+#notice:not(:empty) {
+  padding: 4px 12px;
+}
+
+body:not([data-invited]) .if-invited {
+  display: none;
 }
 
 dl {

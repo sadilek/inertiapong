@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Inertiapong</title>
-    <meta name="description" content="Pong on your phone. You steer by tilting the phone or sliding it sideways." />
+    <meta name="description" content="Pong on your phone, alone or with two phones. You steer by tilting the phone or sliding it sideways." />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#000000" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -21,6 +21,7 @@
       <section class="screen" data-for="start">
         <h1>Inertia<wbr />pong</h1>
         <p><span data-text="subtitle"></span><span class="if-slide" data-text="orSlide"></span>.</p>
+        <p class="if-invited" data-text="invited"></p>
         <button id="begin" type="button" data-text="begin"></button>
         <p class="small" data-text="permission"></p>
       </section>
@@ -33,7 +34,10 @@
       <section class="screen boxed" data-for="menu">
         <p class="title" id="menu-title" role="status"></p>
         <p id="menu-text" role="status"></p>
-        <button id="play" type="button"></button>
+        <div class="pair">
+          <button id="play" type="button"></button>
+          <button id="together" class="second" type="button"></button>
+        </div>
         <fieldset id="steering">
           <legend data-text="steering"></legend>
           <label><input type="radio" name="steering" value="tilt" /><span data-text="tilt"></span></label>
@@ -70,7 +74,7 @@
         <p class="small" id="share-result" role="status"></p>
       </section>
 
-      <p id="blind" role="status" data-text="blind"></p>
+      <p id="notice" role="status"></p>
 
       <section class="screen" data-for="error" role="alert">
         <p class="title" data-text="errorTitle"></p>

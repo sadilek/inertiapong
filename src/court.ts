@@ -1,4 +1,4 @@
-import { BALL, CPU_Y, H, PADDLE, PLAYER_Y, THICK, W, type Game } from './game.ts';
+import { BALL, H, OPPONENT_Y, PADDLE, PLAYER_Y, THICK, W, type View } from './game.ts';
 
 /** Score digits as on the arcade cabinet: 3 x 5 blocks. */
 const DIGITS = [
@@ -44,7 +44,7 @@ export class Court {
     this.canvas.height = Math.round(this.canvas.clientHeight * scale);
   }
 
-  draw(game: Game, options: { ball: boolean; score: boolean }): void {
+  draw(view: View, options: { ball: boolean; score: boolean }): void {
     const c = this.context;
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.fillStyle = '#000';
@@ -55,17 +55,17 @@ export class Court {
     // The ball crosses the scores, so they are darker than everything that moves.
     if (options.score) {
       c.fillStyle = '#777';
-      this.number(game.score.cpu, H / 2 - SCORE_GAP - 5 * CELL);
-      this.number(game.score.player, H / 2 + SCORE_GAP);
+      this.number(view.score.opponent, H / 2 - SCORE_GAP - 5 * CELL);
+      this.number(view.score.player, H / 2 + SCORE_GAP);
     }
     c.fillStyle = '#fff';
     c.fillRect(-LINE, 0, LINE, H);
     c.fillRect(W, 0, LINE, H);
     for (let x = 7; x < W; x += 30.4) c.fillRect(x, H / 2 - 2, 15, 4);
 
-    this.paddle(game.paddle.cpu, CPU_Y);
-    this.paddle(game.paddle.player, PLAYER_Y);
-    if (options.ball) c.fillRect(game.ball.x - BALL / 2, game.ball.y - BALL / 2, BALL, BALL);
+    this.paddle(view.paddle.opponent, OPPONENT_Y);
+    this.paddle(view.paddle.player, PLAYER_Y);
+    if (options.ball) c.fillRect(view.ball.x - BALL / 2, view.ball.y - BALL / 2, BALL, BALL);
   }
 
   private paddle(x: number, y: number): void {

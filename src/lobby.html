@@ -1,0 +1,34 @@
+<section class="screen" data-for="search">
+  <h1 class="title" tabindex="-1" id="search-title"></h1>
+  <p id="you"></p>
+  <div id="nearby" role="status">
+    <p id="hint"></p>
+    <ul id="phones"></ul>
+  </div>
+  <p id="note" role="alert"></p>
+  <div id="code">
+    <p class="small" data-text="codeHow"></p>
+    <svg id="qr" role="img" data-label="codeLabel"><path /></svg>
+  </div>
+  <p id="joining" data-text="joining"></p>
+  <div class="options">
+    <button id="link" type="button" data-text="shareLink"></button>
+    <button id="instead" type="button" data-text="searchInstead"></button>
+    <button id="leave" type="button" data-text="back" hidden></button>
+  </div>
+  <p class="small" id="link-result" role="status"></p>
+</section>
+
+<section class="screen" data-for="asking">
+  <h2 class="title" tabindex="-1" id="asking-title"></h2>
+  <p data-text="askingHow"></p>
+  <button id="cancel" type="button" data-text="cancel"></button>
+</section>
+
+<section class="screen" data-for="asked">
+  <h2 class="title" tabindex="-1" id="asked-title"></h2>
+  <div class="pair">
+    <button id="yes" type="button" data-text="yes"></button>
+    <button id="no" type="button" data-text="no"></button>
+  </div>
+</section>

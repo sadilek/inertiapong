@@ -22,6 +22,8 @@ export interface Phone extends Card {
   id: string;
   /** Not just somebody in the same network, but someone who has the code. */
   invited: boolean;
+  /** It has the same public address, so it is behind the same router. */
+  close: boolean;
   connection: RTCPeerConnection;
   /** Here, packets can get lost, but none has to wait for a lost one. */
   fast: RTCDataChannel;
@@ -34,9 +36,10 @@ export function thisDevice(agent = navigator.userAgent): Device {
 }
 
 interface Actions {
-  say: (word: Word, id: string) => void;
+  say: (word: Word, id: string) => Promise<void>;
   report: (report: unknown, id: string) => void;
-  invited: boolean;
+  /** Tells everyone our new name. */
+  rename: (animal: number) => void;
 }
 
 /**
@@ -57,7 +60,10 @@ export class Nearby {
   private readonly rooms = new Map<Room, Actions>();
   private readonly channels = new WeakMap<RTCPeerConnection, RTCDataChannel>();
 
-  /** @param invited everyone in this room has the code */
+  /**
+   * @param name everyone who joins the same one meets
+   * @param invited they all have the code, otherwise they all have the same public address
+   */
   join(name: string, card: Card, invited: boolean): void {
     // Without a stored identity, nobody can recognise a phone on the next visit.
     const room = joinRoom({ appId: APP, identity: 'none', relayConfig: { warnOnRelayFailure: false } }, name);
@@ -65,9 +71,12 @@ export class Nearby {
     const words = room.makeAction<string>('word');
     const reports = room.makeAction<Record<string, number | string>>('report');
     this.rooms.set(room, {
-      say: (word, id) => void words.send(word, { target: id }).catch(() => {}),
+      say: (word, id) => words.send(word, { target: id }).then(() => {}, () => {}),
       report: (report, id) => void reports.send(report as Record<string, number | string>, { target: id }).catch(() => {}),
-      invited,
+      rename: (animal) => {
+        card = { ...card, animal };
+        void cards.send({ ...card }).catch(() => {});
+      },
     });
 
     void room.getSelf().then(({ peerId }) => (this.id = peerId));
@@ -81,7 +90,14 @@ export class Nearby {
       const theirs = readCard(data);
       if (!connection || !fast || !theirs) return;
       const before = this.phones.get(peerId);
-      this.phones.set(peerId, { ...theirs, id: peerId, invited: invited || !!before?.invited, connection, fast });
+      this.phones.set(peerId, {
+        ...theirs,
+        id: peerId,
+        invited: invited || !!before?.invited,
+        close: !invited || !!before?.close,
+        connection,
+        fast,
+      });
       this.onChange();
     });
     words.onMessage((word, { peerId }) => {
@@ -104,12 +120,16 @@ export class Nearby {
     });
   }
 
-  say(id: string, word: Word): void {
-    this.actions(id)?.say(word, id);
+  async say(id: string, word: Word): Promise<void> {
+    await this.actions(id)?.say(word, id);
   }
 
   report(id: string, report: unknown): void {
     this.actions(id)?.report(report, id);
+  }
+
+  rename(animal: number): void {
+    for (const { rename } of this.rooms.values()) rename(animal);
   }
 
   async leave(): Promise<void> {
@@ -164,7 +184,11 @@ export async function kindsOfAddress(connection: RTCPeerConnection): Promise<{ o
 
 /**
  * Whether the packets stay in the same network. Over the internet, at least one of
- * the two phones sees the other one at the public address of its router.
+ * the two phones sees the other one at the public address of its router. With IPv6,
+ * phones see each other at public addresses even on the same Wi-Fi, so this can be
+ * told only if they met there.
+ * @param close both have the same public address
  * @param seen how each phone sees the other one
  */
-export const isLocal = (seen: string[]): boolean => seen.every((kind) => kind === 'host' || kind === 'prflx');
+export const isLocal = (close: boolean, seen: string[]): boolean =>
+  close || seen.every((kind) => kind === 'host' || kind === 'prflx');

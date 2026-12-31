@@ -27,8 +27,8 @@ test('the ball never leaves the court through a wall', () => {
 test('whoever reaches eleven points wins and the game stops', () => {
   const lost = new Game(seeded(1));
   const events = play(lost, 300, absent);
-  expect(lost.winner).toBe('cpu');
-  expect(lost.score).toEqual({ player: 0, cpu: WIN_SCORE });
+  expect(lost.winner).toBe('opponent');
+  expect(lost.score).toEqual({ player: 0, opponent: WIN_SCORE });
   expect(events.filter((e) => e === 'over')).toHaveLength(1);
   expect(lost.step(1, 0)).toEqual([]);
 
@@ -53,7 +53,7 @@ test('the ball gets faster within a rally and starts slow again afterwards', () 
 test('slow frames do not let the ball pass through the paddle', () => {
   const game = new Game(seeded(5));
   play(game, 60, follow, 0.1);
-  expect(game.score.cpu).toBe(0);
+  expect(game.score.opponent).toBe(0);
 });
 
 test('the predicted arrival is where the ball arrives, bounces included', () => {

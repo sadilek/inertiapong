@@ -1,6 +1,6 @@
 # Inertiapong
 
-Pong on your phone. You move the paddle by tilting the phone or by sliding it sideways.
+Pong on your phone. You move the paddle by tilting the phone or by sliding it sideways. You play against the computer or against a second phone.
 
 **Play it on your phone: https://sadilek.github.io/inertiapong/**
 
@@ -22,6 +22,7 @@ Click it for the version with sound. The game and its steering are real, only th
 
 | Menu | |
 | --- | --- |
+| Two players | Play against another phone |
 | Tilting | Steer by tilting |
 | Sliding | Steer by sliding. One centimeter of the phone is one centimeter of the paddle. |
 | short, medium, far | How far you have to tilt |
@@ -31,11 +32,23 @@ Click it for the version with sound. The game and its steering are real, only th
 
 Tilting needs a phone with motion sensors and a current browser. Sliding also needs the camera and Chrome on Android with [ARCore](https://developers.google.com/ar/devices). Elsewhere, on an iPhone for example, the menu offers only tilting. So far I have tried the game on an Android phone only. It speaks German and English and picks the language your browser prefers.
 
+## Two players
+
+1. Open the game on two phones in the same Wi-Fi, iPhone or Android, and tap "Two players" on both.
+2. Every phone has the name of an animal. Tap the other one in the list, then tap "Yes" over there.
+3. Both of you tap "Start". Each of you is at the bottom of your own screen. Whoever taps the court pauses the game for both.
+
+If the other phone does not show up, scan the QR code with its camera or send it the link. Some guest networks keep devices apart, and there it does not work.
+
+Your own phone alone decides whether you hit the ball, so your paddle reacts at once. It then tells the other phone when and where the ball left, by a clock that the two have agreed on. The other phone draws the ball where it is at that moment, so the delay does not slow the ball down, and it costs both of you the same time to react. Between an iPhone and an Android phone on my Wi-Fi that was about 5 ms, while the fastest ball flies for 860 ms. If the news takes longer than 150 ms, the ball starts again, and if the connection is interrupted, it waits.
+
+I have tried two players only with browsers on one computer so far, among them Safari in the iPhone simulator.
+
 ## Privacy
 
-Everything stays on your phone. For sliding, the browser watches the room through the rear camera to find out where the phone is. The game gets only the position from it, never a picture. The measurements leave the game only if you share the file yourself.
+Against the computer, everything stays on your phone. For sliding, the browser watches the room through the rear camera to find out where the phone is. The game gets only the position from it, never a picture. The measurements leave the game only if you share the file yourself.
 
-One page is different: the [connection test](https://sadilek.github.io/inertiapong/connect.html), a first step towards playing with two phones. It asks a STUN server of Google or Cloudflare for your public address, meets the other phone through public Nostr servers, and then connects the two directly.
+As soon as you tap "Two players", the game asks a STUN server of Google or Cloudflare for your public address and announces your phone, in scrambled form, on public Nostr servers. Phones with the same public address find each other there and then connect directly, so they learn each other's address. The game itself runs only between the two phones. The [connection test](https://sadilek.github.io/inertiapong/connect.html), which measures the delay between two phones, works the same way.
 
 ## Development
 
@@ -50,6 +63,8 @@ Browsers hand out motion data only over https. `npm run phone` starts the develo
 
 Tilting compares the phone with the direction of gravity, so it cannot drift. For sliding, the acceleration alone is too inaccurate. The browser gets the position from the camera through WebXR, which does not drift but arrives late and only 30 times a second. The game fills the gaps with the motion sensors. `npm run simulate` shows how accurate this is with a simulated hand and simulated sensors.
 
+With two players, only the phone that the ball flies to may say what happens next, so the two can never disagree. Every packet repeats the latest state of the game, so lost packets do not matter. The tests let two phones play over a simulated network with delays, losses and interruptions.
+
 ## Credits
 
-The font [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P), SIL Open Font License 1.1. The connection test uses [Trystero](https://github.com/dmotz/trystero) and [uqr](https://github.com/unjs/uqr), both MIT License. The build contains the license texts in `licenses/`.
+The font [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P), SIL Open Font License 1.1. The two-player mode uses [Trystero](https://github.com/dmotz/trystero) and [uqr](https://github.com/unjs/uqr), both MIT License. The build contains the license texts in `licenses/`.

@@ -1,7 +1,7 @@
 /** All texts. The pages refer to them with `data-text` and `data-label`. */
 
 const de = {
-  court: 'Pong-Spielfeld. Oben spielt der Computer, unten du.',
+  court: 'Pong-Spielfeld. Du spielst unten.',
   on: 'an',
   off: 'aus',
 
@@ -16,13 +16,15 @@ const de = {
   findPlace:
     'Beweg das Telefon ein wenig, damit die Kamera sich zurechtfindet. Diese Seite bekommt nur die Lage des Telefons, kein Bild.',
 
+  connecting: 'Ich bereite die Suche vor.',
+
   readyTitle: 'Bereit',
   start: 'Start',
   pauseTitle: 'Pause',
   resume: 'Weiter',
   won: 'Gewonnen',
   lost: 'Verloren',
-  score: (player: number, cpu: number) => `${player} zu ${cpu}`,
+  score: (player: number, opponent: number) => `${player} zu ${opponent}`,
   again: 'Noch einmal',
   howTilt: 'Neig das Telefon nach links oder rechts. Der Schläger unten folgt dir schon.',
   howSlide:
@@ -37,6 +39,15 @@ const de = {
   centre: 'Mitte setzen',
   sound: 'Ton',
   measure: 'Messen',
+
+  together: 'Zu zweit',
+  leave: 'Beenden',
+  invited: 'Jemand möchte gegen dich spielen.',
+  searchingPlayers: 'Ich suche andere Telefone im selben WLAN. Tipp dort auch auf „Zu zweit“.',
+  wantsToPlay: (name: string) => `${name} möchte gegen dich spielen`,
+  against: (name: string) => `Du spielst gegen ${name}.`,
+  scoreAgainst: (score: string, name: string) => `${score} gegen ${name}`,
+  silent: (name: string) => `${name} antwortet nicht`,
 
   blind: 'Die Kamera sieht nichts',
   noCamera:
@@ -89,7 +100,7 @@ const de = {
   asked: (name: string) => `${name} möchte mit dir testen`,
   yes: 'Ja',
   no: 'Nein',
-  declined: (name: string) => `${name} hat abgelehnt oder testet gerade.`,
+  declined: (name: string) => `${name} hat abgelehnt oder ist gerade beschäftigt.`,
   stopped: (name: string) => `${name} hat abgebrochen.`,
   gone: (name: string) => `Die Verbindung zu ${name} ist weg.`,
   secondsLeft: (seconds: number) => `Noch ${seconds} s`,
@@ -118,7 +129,7 @@ const de = {
 };
 
 const en: typeof de = {
-  court: 'Pong court. The computer plays at the top, you play at the bottom.',
+  court: 'Pong court. You play at the bottom.',
   on: 'on',
   off: 'off',
 
@@ -132,13 +143,15 @@ const en: typeof de = {
   findPlace:
     'Move the phone a little so that the camera can get its bearings. This page only gets the position of the phone, not a picture.',
 
+  connecting: 'Preparing the search.',
+
   readyTitle: 'Ready',
   start: 'Start',
   pauseTitle: 'Paused',
   resume: 'Resume',
   won: 'You won',
   lost: 'You lost',
-  score: (player, cpu) => `${player} to ${cpu}`,
+  score: (player, opponent) => `${player} to ${opponent}`,
   again: 'Play again',
   howTilt: 'Tilt the phone to the left or right. The paddle at the bottom already follows.',
   howSlide:
@@ -153,6 +166,15 @@ const en: typeof de = {
   centre: 'Set middle',
   sound: 'Sound',
   measure: 'Measure',
+
+  together: 'Two players',
+  leave: 'Quit',
+  invited: 'Someone wants to play against you.',
+  searchingPlayers: 'Looking for other phones on the same Wi-Fi. Tap "Two players" there, too.',
+  wantsToPlay: (name) => `${name} wants to play against you`,
+  against: (name) => `You play against ${name}.`,
+  scoreAgainst: (score, name) => `${score} against ${name}`,
+  silent: (name) => `${name} does not respond`,
 
   blind: 'The camera sees nothing',
   noCamera:
@@ -206,7 +228,7 @@ const en: typeof de = {
   yes: 'Yes',
   no: 'No',
   declined: (name) => `${name} said no or is busy.`,
-  stopped: (name) => `${name} stopped the test.`,
+  stopped: (name) => `${name} stopped.`,
   gone: (name) => `The connection to ${name} is gone.`,
   secondsLeft: (seconds) => `${seconds} s left`,
   testHow: 'Put both phones side by side. The square should light up on both at the same moment.',
@@ -247,10 +269,10 @@ export function pickLanguage(preferred: readonly string[]): Language {
 export const language = pickLanguage(navigator.languages);
 export const t = TEXTS[language];
 
-/** Fills in the texts of the page. */
-export function translatePage(): void {
+/** Fills in the texts of the page, or of a part of it. */
+export function translate(part: ParentNode = document): void {
   document.documentElement.lang = language;
   const text = (key: string | undefined) => t[key as keyof typeof t] as string;
-  for (const element of document.querySelectorAll<HTMLElement>('[data-text]')) element.textContent = text(element.dataset.text);
-  for (const element of document.querySelectorAll<HTMLElement>('[data-label]')) element.ariaLabel = text(element.dataset.label);
+  for (const element of part.querySelectorAll<HTMLElement>('[data-text]')) element.textContent = text(element.dataset.text);
+  for (const element of part.querySelectorAll<HTMLElement>('[data-label]')) element.ariaLabel = text(element.dataset.label);
 }

@@ -4,10 +4,15 @@ import { Camera } from './camera.ts';
 import type { Control, MotionSample, Pose } from './control.ts';
 import { Court } from './court.ts';
 import { DELAY, Follower } from './follow.ts';
-import { Game, PADDLE, W, clampPaddle } from './game.ts';
-import { language, t, translatePage } from './i18n.ts';
+import { Game, PADDLE, W, clampPaddle, type GameEvent } from './game.ts';
+import { language, t, translate } from './i18n.ts';
+import { forgetInvitation, invitation } from './invitation.ts';
+import type { Lobby } from './lobby.ts';
+import { Match } from './match.ts';
 import { MotionSource } from './motion.ts';
+import type { Phone } from './nearby.ts';
 import { Room } from './room.ts';
+import { recall, remember } from './session.ts';
 import { REACHES, loadSettings, saveSettings, type Reach, type Settings } from './settings.ts';
 import { shareFile } from './share.ts';
 import { metres } from './size.ts';
@@ -15,7 +20,7 @@ import { Slide } from './slide.ts';
 import { Sound } from './sound.ts';
 import { Tilt } from './tilt.ts';
 
-type State = 'start' | 'loading' | 'menu' | 'playing' | 'measure' | 'error';
+type State = 'start' | 'loading' | 'menu' | 'playing' | 'measure' | 'error' | 'search' | 'asking' | 'asked';
 
 /** So many ms are kept for sharing. */
 const RECORDING = 90_000;
@@ -25,6 +30,8 @@ const LENS = 0.025;
 const CAMERA_DELAY = DELAY + 35;
 /** The camera gets this many ms to find its place in the room. */
 const SEARCH = 12_000;
+/** At most 60 packets a second, even if the display is faster. In ms. */
+const PACE = 10;
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const radios = (name: string) => [...document.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)];
@@ -49,6 +56,10 @@ let state: State = 'start';
 /** Not remembered: every visit begins with tilting, which works at once and needs no camera. */
 let steering: 'tilt' | 'slide' = 'tilt';
 let game = new Game();
+/** Against another phone instead of the computer. */
+let match: Match | undefined;
+let partner: { phone: Phone; name: string } | undefined;
+let lobby: Lobby | undefined;
 let control: Control = controls.tilt;
 let cameraSupported = false;
 let hasGyroscope = true;
@@ -71,21 +82,33 @@ function chooseControl(now: number): void {
 function setState(next: State): void {
   state = next;
   document.body.dataset.state = next;
+  if (match) match.ready = next === 'playing';
 }
 
 function showMenu(note?: string): void {
-  const { player, cpu } = game.score;
-  const [title, play] = game.winner
-    ? [game.winner === 'player' ? t.won : t.lost, t.again]
+  const { score, winner } = match ?? game;
+  const [title, play] = winner
+    ? [winner === 'player' ? t.won : t.lost, t.again]
     : gameStarted() ? [t.pauseTitle, t.resume] : [t.readyTitle, t.start];
   $('#menu-title').textContent = title;
-  const how = sliding() ? t.howSlide : t.howTilt;
-  $('#menu-text').textContent = note ?? (game.winner ? t.score(player, cpu) : how);
+  $('#menu-text').textContent = note ?? (winner ? result(score) : how());
   $('#play').textContent = play;
+  $('#together').textContent = match ? t.leave : t.together;
   setState('menu');
 }
 
-const gameStarted = () => game.score.player + game.score.cpu + game.hits > 0 || game.ball.vy !== 0;
+function result({ player, opponent }: Game['score']): string {
+  const score = t.score(player, opponent);
+  return partner ? t.scoreAgainst(score, partner.name) : score;
+}
+
+function how(): string {
+  const steer = sliding() ? t.howSlide : t.howTilt;
+  return partner ? `${t.against(partner.name)} ${steer}` : steer;
+}
+
+const gameStarted = () =>
+  match ? match.started : game.score.player + game.score.opponent + game.hits > 0 || game.ball.vy !== 0;
 
 function showLoading(message: string): void {
   $('#loading-text').textContent = message;
@@ -123,7 +146,8 @@ async function begin(): Promise<void> {
   if (problem) {
     if (document.fullscreenElement) void document.exitFullscreen();
     showError(t[problem]);
-  } else showMenu();
+  } else if (invitation || recall('searching', () => false)) void findPartner();
+  else showMenu();
 }
 
 async function checkCamera(): Promise<void> {
@@ -221,37 +245,123 @@ function frame(now: number): void {
   if (state === 'measure') showMeasurement();
 
   chooseControl(now);
-  document.body.toggleAttribute('data-blind', camera.on && control === controls.slide);
   // If the browser ended the camera, sliding has nothing to go by, so the paddle waits in the middle.
-  const place = sliding() && !camera.on ? 0.5 : follower.show(control, now);
-  const paddle = PADDLE / 2 + place * (W - PADDLE);
-  if (state === 'playing') {
-    for (const event of game.step(dt, paddle)) {
-      sound.play(event);
-      if (event === 'over') showMenu();
-    }
+  const lost = sliding() && !camera.on;
+  const place = lost ? 0.5 : follower.show(control, now);
+  let events: GameEvent[] = [];
+  if (match) {
+    events = match.step(now, place, lost ? 0 : control.velocity);
+    tell(now);
   } else {
-    game.paddle.player = clampPaddle(paddle);
+    const paddle = PADDLE / 2 + place * (W - PADDLE);
+    if (state === 'playing') events = game.step(dt, paddle);
+    else game.paddle.player = clampPaddle(paddle);
   }
-  court.draw(game, { ball: game.serveIn <= 0 && !game.winner, score: gameStarted() || state === 'playing' });
+  for (const event of events) {
+    sound.play(event);
+    if (event === 'over') showMenu();
+  }
+  showNotice(now);
+  court.draw(match ?? game, {
+    ball: match ? match.ballVisible : game.serveIn <= 0 && !game.winner,
+    score: gameStarted() || state === 'playing',
+  });
+}
+
+function showNotice(now: number): void {
+  let text = '';
+  if (state === 'playing') {
+    const missing = match?.waitsFor(now);
+    if (missing && partner) text = missing === 'player' ? t.asking(partner.name) : t.silent(partner.name);
+    else if (camera.on && control === controls.slide) text = t.blind;
+  }
+  if ($('#notice').textContent !== text) $('#notice').textContent = text;
 }
 
 async function play(): Promise<void> {
   sound.unlock();
+  const against = match;
   if (sliding()) {
     const problem = await findPlace();
+    // The other one left in the meantime.
+    if (match !== against) return;
     if (problem) {
       showMenu(problem);
       return;
     }
   } else void fillScreen();
-  if (game.winner) game = new Game();
-  game.holdBall(0.8);
+  if (!match) {
+    if (game.winner) game = new Game();
+    game.holdBall(0.8);
+  }
   setState('playing');
 }
 
 function pause(): void {
   if (state === 'playing') showMenu();
+}
+
+// ---------------------------------------------------------------- two players
+
+let toldAt = 0;
+let toldNumber = 0;
+
+/** Lets the other phone know where our paddle is and what happened to the ball. */
+function tell(now: number): void {
+  if (!match || !partner) return;
+  const { fast } = partner.phone;
+  if (now - toldAt < PACE && match.number === toldNumber) return;
+  if (fast.readyState !== 'open' || fast.bufferedAmount > 4096) return;
+  toldAt = now;
+  toldNumber = match.number;
+  fast.send(match.packet(performance.now()));
+}
+
+/** Only now does the page load what it needs to talk to other phones, and contact any servers. */
+async function findPartner(): Promise<void> {
+  showLoading(t.connecting);
+  try {
+    lobby ??= await createLobby();
+  } catch {
+    showMenu(t.noRelay);
+    return;
+  }
+  // So that the search goes on if the page has to load anew.
+  remember('searching', true);
+  lobby.open();
+}
+
+async function createLobby(): Promise<Lobby> {
+  const { Lobby, nameOf } = await import('./lobby.ts');
+  return new Lobby({
+    // The number changes whenever phones with the old version could not play with the new one.
+    purpose: 'play 1',
+    title: t.together,
+    searching: t.searchingPlayers,
+    asked: t.wantsToPlay,
+    show: setState,
+    together: (phone) => {
+      partner = { phone, name: nameOf(phone) };
+      const current = (match = new Match(lobby!.id < phone.id));
+      phone.fast.onmessage = ({ data }) => current.receive(data, performance.now());
+      showMenu();
+    },
+    apart: () => {
+      if (partner) partner.phone.fast.onmessage = null;
+      match = partner = undefined;
+    },
+    fail: leaveLobby,
+    leave: leaveLobby,
+    renew: () => location.reload(),
+  });
+}
+
+/** Back to playing against the computer. */
+function leaveLobby(note?: string): void {
+  lobby?.close();
+  remember('searching', false);
+  forgetInvitation();
+  showMenu(note);
 }
 
 // ---------------------------------------------------------------- measuring
@@ -294,13 +404,19 @@ function choose(change: Partial<Settings>): void {
 async function steer(next: typeof steering): Promise<void> {
   steering = next;
   applySettings();
+  const against = match;
   const problem = sliding() ? await findPlace() : null;
-  showMenu(problem ?? undefined);
+  if (match === against) showMenu(problem ?? undefined);
 }
 
 $('#begin').addEventListener('click', () => void begin());
 $('#retry').addEventListener('click', () => void begin());
 $('#play').addEventListener('click', () => void play());
+$('#together').addEventListener('click', () => {
+  sound.unlock();
+  if (match) leaveLobby();
+  else void findPartner();
+});
 $('#court').addEventListener('click', pause);
 $('#steering').addEventListener('change', (e) => void steer((e.target as HTMLInputElement).value as typeof steering));
 $('#reach').addEventListener('change', (e) => choose({ reach: (e.target as HTMLInputElement).value as Reach }));
@@ -320,8 +436,12 @@ $('#share').addEventListener('click', () => void share());
 $('#back').addEventListener('click', () => showMenu());
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) pause();
-  else if (state !== 'start') void keepAwake();
+  if (document.hidden) {
+    pause();
+    // There are no more frames from now on.
+    toldAt = -Infinity;
+    tell(performance.now());
+  } else if (state !== 'start') void keepAwake();
 });
 
 // The page shows only a note then, see #upright in the style sheet.
@@ -335,7 +455,8 @@ camera.onFrame = () => {
   drawn = false;
 };
 
-translatePage();
+translate();
+document.body.toggleAttribute('data-invited', !!invitation);
 applySettings();
 void checkCamera();
 requestAnimationFrame(onFrame);

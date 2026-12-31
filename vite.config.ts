@@ -5,15 +5,15 @@ import { defineConfig, type Plugin } from 'vite';
 const contentSecurityPolicy = (): Plugin => ({
   name: 'content-security-policy',
   apply: 'build',
-  transformIndexHtml: (_html, { path }) => [
+  transformIndexHtml: () => [
     {
       tag: 'meta',
       attrs: {
         'http-equiv': 'Content-Security-Policy',
         content:
           "default-src 'self'; img-src 'self' data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'" +
-          // Only the page that connects two phones talks to other servers.
-          (path.endsWith('connect.html') ? "; connect-src 'self' wss:" : ''),
+          // For the servers that introduce two phones to each other.
+          "; connect-src 'self' wss:",
       },
       injectTo: 'head-prepend',
     },

@@ -1,4 +1,4 @@
-/** What phones say to each other to agree on a test. */
+/** What phones say to each other to agree on doing something. */
 export const WORDS = ['ask', 'yes', 'no', 'stop'] as const;
 export type Word = (typeof WORDS)[number];
 
@@ -13,7 +13,7 @@ export type Refusal = 'declined' | 'stopped' | 'gone';
  */
 export class Pairing {
   status: Status = { is: 'idle' };
-  private readonly say: (id: string, word: Word) => void;
+  private readonly say: (id: string, word: Word) => unknown;
   private readonly onChange: (status: Status, refusal?: { id: string; why: Refusal }) => void;
 
   constructor(say: Pairing['say'], onChange: Pairing['onChange']) {

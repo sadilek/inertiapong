@@ -10,34 +10,71 @@ export const BALL = 14;
 export const PADDLE = 104;
 export const THICK = 14;
 export const PLAYER_Y = H - 40;
-export const CPU_Y = 40;
+export const OPPONENT_Y = 40;
+/** Distance between ball and paddle centre when they touch. */
+export const FACE = (THICK + BALL) / 2;
 export const WIN_SCORE = 11;
 
 export const START_SPEED = 420;
 export const MAX_SPEED = 1000;
 /** Seconds the ball needs from one paddle to the other when it is fastest and flies straight. */
-export const SHORTEST_FLIGHT = (PLAYER_Y - CPU_Y - THICK - BALL) / MAX_SPEED;
+export const SHORTEST_FLIGHT = (PLAYER_Y - OPPONENT_Y - 2 * FACE) / MAX_SPEED;
 /** Every paddle hit makes the ball this much faster. The next serve is slow again. */
 const SPEED_UP = 1.06;
 const MAX_ANGLE = (50 * Math.PI) / 180;
-const SERVE_DELAY = 1;
+/** Seconds between a point and the next serve. */
+export const SERVE_DELAY = 1;
 /** Centre distance at which ball and paddle still touch. */
 const REACH = (PADDLE + BALL) / 2;
 
 const CPU_SPEED = 350;
 const CPU_REACTION = 0.22;
 
-export type Side = 'player' | 'cpu';
+export type Side = 'player' | 'opponent';
 export type GameEvent = 'wall' | 'paddle' | 'score' | 'over';
+
+/** What there is to see of a game. */
+export interface View {
+  score: Record<Side, number>;
+  ball: { x: number; y: number };
+  /** Paddle centres. */
+  paddle: Record<Side, number>;
+}
 
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 export const clampPaddle = (x: number): number => clamp(x, PADDLE / 2, W - PADDLE / 2);
 
-export class Game {
-  score: Record<Side, number> = { player: 0, cpu: 0 };
+/** Speed of the ball after so many hits in a rally. */
+export const speedAfter = (hits: number): number => Math.min(MAX_SPEED, START_SPEED * SPEED_UP ** hits);
+
+/** Speeds of a ball that leaves at this angle, 0 is straight up or down. */
+export const launch = (direction: 1 | -1, angle: number, speed: number) => ({
+  vx: speed * Math.sin(angle),
+  vy: direction * speed * Math.cos(angle),
+});
+
+/** The angle at which a paddle returns the ball, or null if it misses. */
+export function bounce(ball: number, paddle: number): number | null {
+  const offset = (ball - paddle) / REACH;
+  return Math.abs(offset) > 1 ? null : offset * MAX_ANGLE;
+}
+
+/** Serves are not quite straight. */
+export const serveAngle = (random: () => number): number => (random() - 0.5) * 1.0;
+export const servePlace = (random: () => number): number => W * (0.25 + 0.5 * random());
+
+/** Where a ball is that would be at `x` if there were no walls, and how many it has met. */
+export function reflect(x: number): { x: number; walls: number } {
+  const span = W - BALL;
+  const walls = Math.floor((x - BALL / 2) / span);
+  const rest = x - BALL / 2 - walls * span;
+  return { x: (walls % 2 ? span - rest : rest) + BALL / 2, walls: Math.abs(walls) };
+}
+
+export class Game implements View {
+  score: Record<Side, number> = { player: 0, opponent: 0 };
   ball = { x: W / 2, y: H / 2, vx: 0, vy: 0 };
-  /** Paddle centres. */
-  paddle: Record<Side, number> = { player: W / 2, cpu: W / 2 };
+  paddle: Record<Side, number> = { player: W / 2, opponent: W / 2 };
   /** Hits in the current rally. */
   hits = 0;
   /** Seconds until the ball is served, 0 while it is in play. */
@@ -55,7 +92,7 @@ export class Game {
   }
 
   get speed(): number {
-    return Math.min(MAX_SPEED, START_SPEED * SPEED_UP ** this.hits);
+    return speedAfter(this.hits);
   }
 
   /** Gives the player a moment before the ball moves on, e.g. after a pause. */
@@ -84,10 +121,7 @@ export class Game {
   /** Where the ball will cross the line `y`, walls included. */
   arrival(y: number): number {
     const b = this.ball;
-    const span = W - BALL;
-    let x = (b.x - BALL / 2 + (b.vx * (y - b.y)) / b.vy) % (2 * span);
-    if (x < 0) x += 2 * span;
-    return (x > span ? 2 * span - x : x) + BALL / 2;
+    return reflect(b.x + (b.vx * (y - b.y)) / b.vy).x;
   }
 
   private substep(dt: number, events: GameEvent[]): void {
@@ -111,40 +145,34 @@ export class Game {
       events.push('wall');
     }
 
-    const face = (THICK + BALL) / 2;
-    if (b.vy > 0 && oldY <= PLAYER_Y - face && b.y > PLAYER_Y - face) this.tryHit('player', events);
-    else if (b.vy < 0 && oldY >= CPU_Y + face && b.y < CPU_Y + face) this.tryHit('cpu', events);
+    if (b.vy > 0 && oldY <= PLAYER_Y - FACE && b.y > PLAYER_Y - FACE) this.tryHit('player', events);
+    else if (b.vy < 0 && oldY >= OPPONENT_Y + FACE && b.y < OPPONENT_Y + FACE) this.tryHit('opponent', events);
 
     if (b.y < -BALL) this.point('player', events);
-    else if (b.y > H + BALL) this.point('cpu', events);
+    else if (b.y > H + BALL) this.point('opponent', events);
   }
 
   private tryHit(side: Side, events: GameEvent[]): void {
-    const offset = (this.ball.x - this.paddle[side]) / REACH;
-    if (Math.abs(offset) > 1) return;
+    const angle = bounce(this.ball.x, this.paddle[side]);
+    if (angle === null) return;
     this.hits++;
-    this.launch(side === 'player' ? -1 : 1, offset * MAX_ANGLE);
+    Object.assign(this.ball, launch(side === 'player' ? -1 : 1, angle, this.speed));
     events.push('paddle');
     if (side === 'player') this.planCpu();
     else this.cpuTarget = W / 2;
   }
 
-  private launch(direction: 1 | -1, angle: number): void {
-    this.ball.vy = direction * this.speed * Math.cos(angle);
-    this.ball.vx = this.speed * Math.sin(angle);
-  }
-
   private serve(): void {
     this.serveIn = 0;
     this.hits = 0;
-    this.launch(this.serveTo === 'player' ? 1 : -1, (this.random() - 0.5) * 1.0);
-    if (this.serveTo === 'cpu') this.planCpu();
+    Object.assign(this.ball, launch(this.serveTo === 'player' ? 1 : -1, serveAngle(this.random), this.speed));
+    if (this.serveTo === 'opponent') this.planCpu();
   }
 
   private point(side: Side, events: GameEvent[]): void {
     this.score[side]++;
-    this.serveTo = side === 'player' ? 'cpu' : 'player';
-    this.ball = { x: W * (0.25 + 0.5 * this.random()), y: H / 2, vx: 0, vy: 0 };
+    this.serveTo = side === 'player' ? 'opponent' : 'player';
+    this.ball = { x: servePlace(this.random), y: H / 2, vx: 0, vy: 0 };
     this.serveIn = SERVE_DELAY;
     this.hits = 0;
     this.cpuTarget = W / 2;
@@ -164,7 +192,7 @@ export class Game {
     const misjudged = gauss * (14 + 100 * haste);
     // Not hitting with the middle of the paddle sends the ball back at an angle.
     const aim = (this.random() - 0.5) * 60;
-    this.cpuTarget = this.arrival(CPU_Y) + aim + misjudged;
+    this.cpuTarget = this.arrival(OPPONENT_Y) + aim + misjudged;
     this.cpuWait = CPU_REACTION;
   }
 
@@ -174,7 +202,7 @@ export class Game {
       return;
     }
     const max = CPU_SPEED * dt * (this.ball.vy < 0 ? 1 : 0.5);
-    const x = this.paddle.cpu;
-    this.paddle.cpu = clampPaddle(x + clamp(this.cpuTarget - x, -max, max));
+    const x = this.paddle.opponent;
+    this.paddle.opponent = clampPaddle(x + clamp(this.cpuTarget - x, -max, max));
   }
 }

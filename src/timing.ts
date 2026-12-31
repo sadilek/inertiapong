@@ -19,8 +19,16 @@ export function quantile(numbers: readonly number[], share: number): number {
   return sorted[Math.min(sorted.length - 1, Math.floor(share * sorted.length))] ?? NaN;
 }
 
+/** An exchange counts for this many ms, because no two clocks run equally fast. */
+const MEMORY = 10_000;
+/** Clocks that differ by this many ms more than an exchange allows have been stopped, e.g. in standby. */
+const JUMP = 5;
+
+/** The first numbers of every packet, see `SharedClock`. */
+export const HEADER = 4;
+
 /**
- * Compares the clocks of two phones and measures how long packets take.
+ * Compares the clocks of two phones.
  *
  * Every packet says when it was sent, and also when the last packet of the other
  * side was sent and how long ago that one arrived. That yields the time there and
@@ -28,31 +36,67 @@ export function quantile(numbers: readonly number[], share: number): number {
  * direction. The clocks are then known to within that half, however uneven the
  * two directions are.
  */
-export class Timing {
+export class SharedClock {
   /** The clock of the other phone minus ours. NaN until the first exchange. */
   offset = NaN;
+  /** The quickest way there and back. */
   roundTrip = Infinity;
+  private readonly memory: number;
+  /** Exchanges that are, or may become, the quickest within the memory. The quickest comes first. */
+  private recent: { at: number; offset: number; roundTrip: number }[] = [];
+  private last: { sent: number; arrived: number } | null = null;
+  private sent = 0;
+
+  constructor(memory = MEMORY) {
+    this.memory = memory;
+  }
+
+  /** What the next packet has to begin with. */
+  header(now: number): [number: number, sent: number, echo: number, held: number] {
+    const { last } = this;
+    return [this.sent++, now, last ? last.sent : NaN, last ? now - last.arrived : NaN];
+  }
+
+  hear(sent: number, echo: number, held: number, now: number): void {
+    this.last = { sent, arrived: now };
+    const roundTrip = now - echo - held;
+    if (!(roundTrip >= 0)) return;
+    const offset = sent + roundTrip / 2 - now;
+    if (Math.abs(offset - this.offset) > (roundTrip + this.roundTrip) / 2 + JUMP) this.recent = [];
+    while (this.recent.length && this.recent.at(-1)!.roundTrip >= roundTrip) this.recent.pop();
+    this.recent.push({ at: now, offset, roundTrip });
+    while (this.recent[0].at < now - this.memory) this.recent.shift();
+    ({ offset: this.offset, roundTrip: this.roundTrip } = this.recent[0]);
+  }
+}
+
+/** Compares the clocks of two phones and measures how long packets take. */
+export class Timing {
   /** Number of the packet, sent (their clock), arrived (our clock). */
   readonly arrivals: [number: number, sent: number, arrived: number][] = [];
-  private sent = 0;
+  private readonly clock = new SharedClock(Infinity);
+
+  /** The clock of the other phone minus ours. NaN until the first exchange. */
+  get offset(): number {
+    return this.clock.offset;
+  }
+
+  get roundTrip(): number {
+    return this.clock.roundTrip;
+  }
 
   /** The next packet to send. */
   packet(now: number): Float64Array<ArrayBuffer> {
-    const last = this.arrivals.at(-1);
-    return new Float64Array([this.sent++, now, last ? last[1] : NaN, last ? now - last[2] : NaN]);
+    return new Float64Array(this.clock.header(now));
   }
 
   /** Takes a packet of the other phone. Anything else is ignored. */
   receive(data: unknown, now: number): void {
-    if (!(data instanceof ArrayBuffer) || data.byteLength !== 32) return;
+    if (!(data instanceof ArrayBuffer) || data.byteLength !== HEADER * 8) return;
     const [number, sent, echo, held] = new Float64Array(data);
     if (!Number.isFinite(number) || !Number.isFinite(sent)) return;
     this.arrivals.push([number, sent, now]);
-    const roundTrip = now - echo - held;
-    if (roundTrip >= 0 && roundTrip < this.roundTrip) {
-      this.roundTrip = roundTrip;
-      this.offset = sent + roundTrip / 2 - now;
-    }
+    this.clock.hear(sent, echo, held, now);
   }
 
   /** How long the packets took, all of them or only the latest. */

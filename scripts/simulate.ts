@@ -179,9 +179,9 @@ function play(kind: Kind, holding: Holding, ideal: boolean, seconds: number, see
     seen.push(paddle);
 
     const incoming = game.ball.vy > 0;
-    const lostBefore = game.score.cpu;
+    const lostBefore = game.score.opponent;
     if (game.step(1 / rate, paddle).includes('paddle') && incoming) hits++;
-    if (game.score.cpu > lostBefore) missed++;
+    if (game.score.opponent > lostBefore) missed++;
     if (game.winner) {
       games++;
       if (game.winner === 'player') won++;

@@ -2,15 +2,17 @@ import { expect, test } from 'vitest';
 import { isLocal, thisDevice } from '../src/nearby.ts';
 
 test.each([
-  [['host', 'host'], true],
+  [false, ['host', 'host'], true],
   // Safari hides its address, so it turns up only while connecting.
-  [['prflx', 'host'], true],
+  [false, ['prflx', 'host'], true],
   // One of the two sits behind a router that uses a new address for every connection.
-  [['prflx', 'srflx'], false],
-  [['srflx'], false],
-  [['unknown'], false],
-])('seen as %j: local %s', (seen, local) => {
-  expect(isLocal(seen)).toBe(local);
+  [false, ['prflx', 'srflx'], false],
+  [false, ['srflx'], false],
+  [false, ['unknown'], false],
+  // An iPhone and an Android phone on the same Wi-Fi, as measured.
+  [true, ['srflx', 'host'], true],
+])('same public address %s, seen as %j: local %s', (close, seen, local) => {
+  expect(isLocal(close, seen)).toBe(local);
 });
 
 test.each([
