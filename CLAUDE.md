@@ -27,6 +27,8 @@ Die Testseite `connect.html` mit `connect.ts` benutzt dieselbe Lobby und misst 3
 - **Die Ruheschwelle passt sich dem Zittern der Hand an.** Mit fester Schwelle zählt eine zittrige Hand nie als ruhig.
 - **iOS meldet die Beschleunigung mit umgekehrtem Vorzeichen.** `motion.ts` vergleicht sie einmal mit den Winkeln aus `deviceorientation`, statt den Browser zu erraten.
 - **Alle Texte der Oberfläche stehen in `src/i18n.ts`**, immer in beiden Sprachen. `index.html` verweist mit `data-text` darauf. Es gilt die erste Sprache aus `navigator.languages`, die Deutsch oder Englisch ist, sonst Englisch. Genauso macht es Fingerpong.
+- **Installieren lässt sich das Spiel durch `public/manifest.webmanifest`.** Ohne Manifest erlaubt Chrome auf Android das nur für Seiten ganz oben auf einer Domain (`kNoManifestAtRootScope` in Chromium), und Inertiapong liegt in einem Unterordner. Einen Service Worker verlangt Chrome nicht, es gibt auch keinen, ohne Internet startet das Spiel also nicht. `standalone` statt `fullscreen`, weil die Seite mit „Los“ schon selbst auf Vollbild geht.
+- **Die Symbole in `public/` sind das Favicon aus `index.html`**, dasselbe Raster mit 16 × 16 Feldern in 12 und 32 Pixeln pro Feld. In `icon-maskable.png` ist es auf drei Viertel verkleinert, damit es auch in einem runden Ausschnitt ganz zu sehen ist.
 - **Eigene Sensorfusion statt `event.acceleration`.** Wie gut Telefone die Schwerkraft herausrechnen, ist sehr verschieden.
 
 ## Zu zweit spielen
@@ -67,4 +69,5 @@ Seit dem 31.12.2026 im Spiel. Die Testseite https://sadilek.github.io/inertiapon
 - Alle Zahlen zur Genauigkeit stammen aus der Simulation. Das Alter der Bilder (50 bis 110 ms) und das Rauschen der Lage (0,5 mm) sind dort Annahmen, ebenso die Verzögerung der Anzeige mit Kamera (`CAMERA_DELAY` in `main.ts`).
 - Geprüft in Chrome ohne Bildschirm mit emulierten Sensoren und einem Ersatz für WebXR.
 - „Messen“ im Menü vergleicht Sensor und Kamera und teilt die letzten 90 Sekunden als Datei, auch die aus dem Spiel davor: `{browser, display, gyroscope, delay, samples: [{at (ms), force (m/s²), rate (rad/s)}], poses: [{at, lens (m), axes}]}`. Damit lässt sich `scripts/model.ts` an echte Daten anpassen.
+- Installieren: Chrome auf dem Mac meldet keine Hindernisse mehr (`Page.getInstallabilityErrors`, vorher `no-manifest`). Auf einem echten Telefon noch nicht ausprobiert, auch nicht das Schieben mit Kamera in der installierten App.
 - Nicht unterstützt: auf der Seite liegend spielen. Steht die Querachse senkrecht, gibt es keinen Neigungswinkel.

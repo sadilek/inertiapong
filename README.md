@@ -30,6 +30,8 @@ Click it for the version with sound. The game and its steering are real, only th
 | Sound | Sound on and off |
 | Measure | See what the sensors measure, and save the last 90 seconds as a file |
 
+You can put the game on your home screen, where it opens like an app, without the address bar. In Chrome on Android, choose "Add to home screen" from the menu and then "Install". On an iPhone, tap "Share" and then "Add to Home Screen". It still needs an internet connection to start.
+
 Tilting needs a phone with motion sensors and a current browser. Sliding also needs the camera and Chrome on Android with [ARCore](https://developers.google.com/ar/devices). Elsewhere, on an iPhone for example, the menu offers only tilting. I have tried the game on an Android phone and an iPhone. It speaks German and English and picks the language your browser prefers.
 
 ## Two players
