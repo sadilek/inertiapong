@@ -151,7 +151,7 @@ function resume(): void {
   // Without a click, an iPhone may refuse. Then it happens on the way out of the menu.
   void motion.start();
   void keepAwake();
-  void findPartner();
+  void findPartner(true);
 }
 
 /** Call it from a click. @returns false if it failed, and then the player sees why */
@@ -335,19 +335,31 @@ function tell(now: number): void {
   fast.send(match.packet(performance.now()));
 }
 
-/** Only now does the page load what it needs to talk to other phones, and contact any servers. */
-async function findPartner(): Promise<void> {
+/**
+ * Only now does the page load what it needs to talk to other phones, and contact any servers.
+ * @param loadedAnew is true if the page did so just now, to go on with the search
+ */
+async function findPartner(loadedAnew = false): Promise<void> {
   showLoading(t.connecting);
+  // So that the search goes on if the page loads anew.
+  remember('searching', true);
   try {
     lobby ??= await createLobby();
   } catch {
+    // If the page was open during an update, the file is gone, and only the new page knows its successor.
+    if (!loadedAnew && (await isReachable())) {
+      location.reload();
+      return;
+    }
+    remember('searching', false);
     showMenu(t.noRelay);
     return;
   }
-  // So that the search goes on if the page loads anew.
-  remember('searching', true);
   lobby.open();
 }
+
+/** Without internet, loading anew would end the game. */
+const isReachable = () => fetch(location.pathname, { cache: 'no-cache' }).then(({ ok }) => ok, () => false);
 
 async function createLobby(): Promise<Lobby> {
   const { Lobby, nameOf } = await import('./lobby.ts');
