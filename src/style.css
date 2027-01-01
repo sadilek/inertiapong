@@ -45,6 +45,12 @@ main {
   visibility: hidden;
 }
 
+/* Without a position, Safari on iOS 18 shows them below the court and sends it their taps. */
+.screen,
+#notice {
+  position: relative;
+}
+
 .screen {
   grid-area: 1 / 1;
   display: none;
@@ -274,6 +280,7 @@ dd {
 #upright {
   display: none;
   position: fixed;
+  z-index: 1;
   inset: 0;
   place-content: center;
   margin: 0;
